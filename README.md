@@ -4,6 +4,33 @@
 
 ---
 
+## Phạm vi phát hiện và nguồn dữ liệu
+
+[VinBigData Chest X-ray Abnormalities Detection trên Kaggle](https://www.kaggle.com/competitions/vinbigdata-chest-xray-abnormalities-detection/data) có 14 nhãn bất thường trên X-quang ngực. Ba trọng số phát hiện trong kho (`best1.pt`, `best2.pt`, `best3.pt`) đều khai báo **chín lớp đầu ra**. Bảng dưới đây dùng mã nhãn gốc của Kaggle.
+
+| Mã Kaggle | Nhãn gốc | Nghĩa tiếng Việt | Có trong đầu ra hiện tại |
+| --- | --- | --- | --- |
+| 0 | Aortic enlargement | Giãn cung động mạch chủ | Có |
+| 1 | Atelectasis | Xẹp phổi | — |
+| 2 | Calcification | Vôi hóa | — |
+| 3 | Cardiomegaly | Bóng tim to | Có |
+| 4 | Consolidation | Đông đặc phổi | — |
+| 5 | ILD | Bệnh phổi mô kẽ | Có |
+| 6 | Infiltration | Thâm nhiễm phổi | — |
+| 7 | Lung Opacity | Đám mờ phổi | Có |
+| 8 | Nodule/Mass | Nốt hoặc khối ở phổi | Có |
+| 9 | Other lesion | Tổn thương khác | — |
+| 10 | Pleural effusion | Tràn dịch màng phổi | Có |
+| 11 | Pleural thickening | Dày màng phổi | Có |
+| 12 | Pneumothorax | Tràn khí màng phổi | Có |
+| 13 | Pulmonary fibrosis | Xơ phổi | Có |
+
+Dấu **—** nghĩa là phiên bản hiện tại không có lớp đầu ra tương ứng. Các nhãn trong bảng mô tả bất thường trên ảnh, trong đó một số nhãn là dấu hiệu hình ảnh có thể gặp ở nhiều bệnh.
+
+> Chỉ đánh giá đầu ra của bộ phát hiện trong phạm vi chín lớp được hỗ trợ. Với bất thường ngoài phạm vi, mô hình có thể bỏ sót hoặc gán nhầm sang một lớp đã học. Độ chính xác ngoài phạm vi chưa được xác minh. Kết quả không có phát hiện không loại trừ bệnh. Nguyên mẫu xử lý ảnh X-quang ngực để hỗ trợ sàng lọc.
+
+[Cấu hình chín lớp của ứng dụng](config.yaml)
+
 ## 1. Mục tiêu & Điểm mới khoa học (Scientific Novelty)
 
 Dự án tập trung giải quyết 4 nút thắt kỹ thuật khi triển khai AI hỗ trợ đọc phim X-quang ngực tại **tuyến y tế cơ sở chi phí thấp (laptop GPU 4GB VRAM, hoạt động 100% ngoại tuyến)**:

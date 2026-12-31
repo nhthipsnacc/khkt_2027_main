@@ -22,6 +22,10 @@ Từ bảng đánh giá trên tập Held-Out Test (`97` ảnh sau gộp GT đa b
 
 ---
 
+### Giới hạn ngoài nhóm nhãn được hỗ trợ
+
+Bộ phát hiện hiện tại có chín lớp đầu ra. Năm nhãn Kaggle gồm xẹp phổi, vôi hóa, đông đặc phổi, thâm nhiễm phổi và tổn thương khác nằm ngoài tập lớp đầu ra. Với các bất thường này hoặc bệnh khác ngoài phạm vi, mô hình có thể bỏ sót hoặc gán nhầm sang một lớp đã học. Chưa có số đo độ chính xác cho mục đích nhận diện các bệnh ngoài phạm vi. [Bảng nhãn và nguồn dữ liệu](../README.md#phạm-vi-phát-hiện-và-nguồn-dữ-liệu)
+
 ## 2. Phân loại Ca Sai sót (Failure Case Taxonomy — 6 Trục Kỹ thuật)
 
 ### 2.1. Sai số theo Kích thước & Độ rõ Tổn thương
