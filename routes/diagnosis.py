@@ -461,23 +461,18 @@ def register_diagnosis_routes(app):
             return jsonify({"success": False, "message": "Không tìm thấy ca mẫu Demo!"}), 404
 
         p_info = case["patient"]
-        dob_parts = p_info["dob"].split("/")
-        _, calc_age, dob_str = validate_dob(dob_parts[0], dob_parts[1], dob_parts[2])
-
-        demo_uid = f"DEMO-{case_id.split('_')[1]}"
+        case_number = case_id.split("_")[1]
+        demo_uid = f"DEMO-{case_number}"
         patient = Patient.query.filter_by(unique_id=demo_uid, doctor_id=current_user.id).first()
-        if not patient:
-            patient = Patient(
-                unique_id=demo_uid,
-                name=p_info["name"],
-                dob=dob_str,
-                age=calc_age,
-                gender=p_info["gender"],
-                address=p_info["address"],
-                doctor_id=current_user.id,
-            )
+        if patient is None:
+            patient = Patient(unique_id=demo_uid, doctor_id=current_user.id)
             db.session.add(patient)
-            db.session.flush()
+        patient.name = f"Ca mẫu {case_number}"
+        patient.dob = None
+        patient.age = p_info["age"]
+        patient.gender = p_info["gender"]
+        patient.address = None
+        db.session.flush()
 
         chips = p_info.get("symptom_chips", [])
         symp = p_info.get("symptoms", "")

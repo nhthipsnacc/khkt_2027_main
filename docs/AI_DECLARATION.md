@@ -4,12 +4,9 @@
 
 ---
 
-## 1. Thông tin Dự án & Tác giả
+## 1. Thông tin dự án
 - **Tên dự án:** AI Medical v2.0 — Hệ thống Hỗ trợ Sàng lọc & Giải thích Chẩn đoán X-Quang Ngực Đa Kiến Trúc Tối Ưu Cho Phần Cứng 4GB VRAM
 - **Lĩnh vực dự thi:** #8. Công nghệ thông tin — **Dự án Kỹ thuật**
-- **Học sinh thực hiện:** `[ĐIỀN HỌ TÊN HỌC SINH — LỚP — TRƯỜNG]`
-- **Giáo viên hướng dẫn nghiên cứu (GVHD):** `[ĐIỀN HỌ TÊN GVHD — ĐƠN VỊ CÔNG TÁC]`
-- **Đơn vị dự thi:** `[ĐIỀN TÊN SỞ GD&ĐT / ĐƠN VỊ]`
 
 ---
 
@@ -42,14 +39,3 @@ Học sinh và GVHD khẳng định dự án **KHÔNG** thực hiện bất kỳ
 - **Thiết kế kiến trúc:** Vì sao kết hợp Transformer (`RT-DETR-L`) với CNN (`YOLOv8m`, `YOLO11m`); vì sao cần tách `calibrated_prob` khỏi `ranking_score` để khắc phục điểm bất động `0.50` của hàm `sigmoid(logit(p)/T)`; vì sao tắt lật ngang `fliplr=0.0` và `tta_hflip=false` trên phim X-quang ngực.
 - **Chế tạo & tối ưu nguyên mẫu:** Cơ chế nạp RAM + chuyển tuần tự FP16 (Sequential GPU Swap) giữ `reserved VRAM < 3.3 GB` dưới Windows DWM; thiết kế XAI per-instance loại bỏ Box Prior Bias; kỹ thuật ẩn danh PHI DICOM và tách vùng lưu trữ `/media/` có kiểm tra quyền `doctor_id`.
 - **Kiểm tra & phân tích giới hạn:** Tự đọc hiểu kết quả Ablation 6 bước, kiểm định DeLong/McNemar/Holm-Bonferroni, phân tích ca sai sót (`FAILURE_ANALYSIS.md`) và công bố minh bạch các giới hạn của nguyên mẫu.
-
----
-
-## 4. Xác nhận Kê khai (Điều 15.2 & Điều 15.4)
-
-| Vai trò | Họ và tên | Nội dung xác nhận | Chữ ký & Ngày |
-|---|---|---|---|
-| **Học sinh thực hiện 1** | `[ĐIỀN HỌ TÊN HS 1]` | Cam kết chịu trách nhiệm về tính trung thực của nội dung kê khai và tính nguyên gốc của dự án (Điều 15.2). | `[KÝ TÊN — NGÀY .../.../202...]` |
-| **Học sinh thực hiện 2** *(nếu có)* | `[ĐIỀN HỌ TÊN HS 2]` | Cam kết chịu trách nhiệm về tính trung thực của nội dung kê khai và tính nguyên gốc của dự án (Điều 15.2). | `[KÝ TÊN — NGÀY .../.../202...]` |
-| **Giáo viên hướng dẫn (GVHD)** | `[ĐIỀN HỌ TÊN GVHD]` | Xác nhận đã hướng dẫn học sinh sử dụng công cụ số, AI đúng mục đích, an toàn, có trách nhiệm và xác nhận nội dung khai báo trên là trung thực (Điều 15.4). | `[KÝ TÊN — NGÀY .../.../202...]` |
-

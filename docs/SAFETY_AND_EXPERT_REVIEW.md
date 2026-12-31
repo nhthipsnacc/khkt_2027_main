@@ -31,35 +31,3 @@ Mọi màn hình chẩn đoán, báo cáo kết quả và phiếu in A4 đều h
 | **Tấn công giả mạo yêu cầu (CSRF) & XSS** | Bật `Flask-WTF` (`CSRFProtect`), đổi toàn bộ route đổi trạng thái sang `POST`, xóa lưu `auth_token` vô hạn trong `localStorage`, thay toàn bộ nối chuỗi `innerHTML` bằng tạo nút DOM an toàn (`textContent`). | `pytest` xác minh POST thiếu CSRF trả `400`, GET route đổi trạng thái trả `405`. |
 | **Truy cập chéo tài nguyên (IDOR) & Upload độc hại** | Kiểm tra `doctor_id` cho `/api/job_status/<job_id>`, kiểm tra `f_obj.result_id == res.id` cho `finding_id`, kiểm tra `doctor_id` khi xuất Active Learning; xác thực phần mở rộng + magic bytes/PIL/`pydicom` **trước khi commit** bản ghi `Patient`/`Visit` vào CSDL. | `pytest` xác minh 0 bản ghi mồ côi khi upload lỗi & chặn 100% IDOR chéo bác sĩ. |
 | **Vận hành ngoại tuyến (Offline) & Xác thực mặc định an toàn** | Loại bỏ 100% tài nguyên URL ngoài (`http://`/`https://`) trong giao diện; khóa mặc định `offline_demo_auth: false` trong `config.yaml` (chỉ bật tạm qua biến môi trường `OFFLINE_DEMO_AUTH=1` khi demo hội trường); nạp mô hình và trọng số `PSPNet` cục bộ để ảnh y tế không rời khỏi máy trạm. | Quét tự động `templates/` xác nhận **0 URL ngoài**; `45/45` `pytest` PASS; kiểm thử trình duyệt Headless Chrome CDP (Phase 4A & 4B) đạt **0 lỗi console / 0 JS exception / 0 lỗi HTTP**. |
-
----
-
-## 3. Mẫu Thư Mời & Phiếu Góp ý Chuyên môn của Chuyên gia (Điều 5.3b & Điều 17.1đ)
-
-*(Lưu ý Quy chế: Chuyên gia phải có trình độ từ **Thạc sĩ trở lên** hoặc Bác sĩ chuyên khoa có chuyên môn phù hợp, **không phải** Giáo viên hướng dẫn của dự án; chỉ cung cấp bộ tóm tắt kỹ thuật và số liệu thực nghiệm **không chứa PHI**.)*
-
-### 3.1. Mẫu Công văn / Thư mời Góp ý Chuyên môn
-> **Kính gửi:** `[ĐIỀN HỌC HÀM, HỌC VỊ, HỌ TÊN CHUYÊN GIA]`  
-> **Đơn vị công tác:** `[ĐIỀN TÊN BỆNH VIỆN / TRƯỜNG ĐẠI HỌC / VIỆN NGHIÊN CỨU]`  
->
-> Nhóm học sinh `[ĐIỀN HỌ TÊN HỌC SINH]` — Trường `[ĐIỀN TÊN TRƯỜNG]` hiện đang thực hiện Dự án Kỹ thuật thuộc lĩnh vực **#8 Công nghệ thông tin** tham dự Cuộc thi KHKT cấp quốc gia (Thông tư 84/2026/TT-BGDĐT): **"AI Medical v2.0 — Hệ thống Hỗ trợ Sàng lọc & Giải thích Chẩn đoán X-Quang Ngực Đa Kiến Trúc Tối Ưu Cho Phần Cứng 4GB VRAM"**.
->
-> Kính đề nghị Quý Chuyên gia xem xét hồ sơ kỹ thuật (không chứa dữ liệu định danh bệnh nhân thật) và cho ý kiến nhận xét độc lập bằng văn bản về: (1) Tính phù hợp của quy ước giải phẫu, chỉ số tim–ngực (CTR) và bản đồ giải thích XAI; (2) Tính đầy đủ của các khuyến cáo an toàn và công bố giới hạn y khoa; (3) Khả năng ứng dụng thực tế ở vai trò công cụ hỗ trợ học tập/sàng lọc sơ bộ tại tuyến cơ sở.
-
-### 3.2. Phiếu Nhận xét Độc lập của Chuyên gia (Đính kèm Hồ sơ Điều 18.3g / 5.3b)
-- **Họ và tên chuyên gia:** `[ĐIỀN HỌ TÊN]`
-- **Học vị / Chức danh chuyên môn:** `[ĐIỀN: Thạc sĩ / Tiến sĩ / BS CKI / BS CKII...]`
-- **Đơn vị công tác:** `[ĐIỀN NƠI CÔNG TÁC]`
-- **Xác nhận độc lập:** Tôi xác nhận **không** phải là Giáo viên hướng dẫn nghiên cứu của dự án này và không có xung đột lợi ích theo quy định Cuộc thi.
-- **Nội dung nhận xét chuyên môn & Đánh giá sơ bộ mức độ an toàn:**
-  1. *Về tính an toàn & đạo đức dữ liệu:* `[CHUYÊN GIA GHI NHẬN XÉT: Dự án chỉ sử dụng dữ liệu công khai ẩn danh, không can thiệp trên người, có xóa PHI DICOM và cảnh báo rõ không thay thế bác sĩ...]`
-  2. *Về quy ước giải phẫu (Trái/Phải X-quang, CTR PA/AP) & trực quan hóa XAI:* `[CHUYÊN GIA GHI NHẬN XÉT]`
-  3. *Về giới hạn cần tiếp tục lưu ý:* `[CHUYÊN GIA GHI NHẬN XÉT — ví dụ: quy tắc triage heuristic cần kiểm chứng lâm sàng nếu triển khai thực tế, cần giữ khuyến cáo rõ ràng]`
-- **Kết luận đề xuất cho Cơ sở giáo dục phê duyệt:** `[ĐẠT YÊU CẦU AN TOÀN / ĐỀ NGHỊ BỔ SUNG ...]`
-- **Chữ ký của Chuyên gia:** `[KÝ TÊN, GHI RÕ HỌ TÊN — NGÀY .../.../202...]`
-
-### 3.3. Xác nhận Đánh giá Sơ bộ Mức độ An toàn của Cơ sở Giáo dục (Điều 17.1đ)
-- **Đơn vị:** `[ĐIỀN TÊN TRƯỜNG]`
-- Căn cứ kế hoạch nghiên cứu của học sinh và ý kiến bằng văn bản của chuyên gia nêu trên, nhà trường xác nhận dự án **không thực hiện thử nghiệm lâm sàng trên người**, **không khảo sát thu thập dữ liệu cá nhân người tham gia**, đáp ứng yêu cầu an toàn nghiên cứu và bảo vệ dữ liệu cá nhân theo Thông tư 84/2026/TT-BGDĐT.
-- **Người đứng đầu cơ sở giáo dục (Hiệu trưởng/Giám đốc):** `[KÝ TÊN, ĐÓNG DẤU — NGÀY .../.../202...]`
-

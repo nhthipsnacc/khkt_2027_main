@@ -48,7 +48,7 @@ KHKT_2025-main/
 ├── scripts/                      # prepare_splits.py, train_clean.py, evaluate.py, evaluate_xai.py, evaluate_anatomy.py, evaluate_external.py, benchmark_hardware.py, prefetch_assets.py
 ├── storage/                      # Thư mục lưu trữ riêng tư ngoài static/ (uploads/, results/, xai/) — chỉ truy cập qua /media/
 ├── tests/                        # Bộ kiểm thử tự động pytest (45 test cases bao phủ dữ liệu, ensemble, XAI, giải phẫu, bảo mật & migration)
-├── docs/                         # 8 tài liệu khoa học & hồ sơ tuân thủ Thông tư 84/2026/TT-BGDĐT
+├── docs/                         # 7 tài liệu khoa học & hồ sơ tuân thủ Thông tư 84/2026/TT-BGDĐT
 ├── data/evaluation/              # 5 báo cáo JSON định lượng gốc & prediction cache (*.json.gz)
 ├── model/                        # best1.pt (RT-DETR-L), best2.pt (YOLOv8m), best3.pt (YOLO11m), pspnet_chestxray_best_model_4.pth, registry.yaml
 ├── static/js/medical_viewer.js   # Trình xem phim X-quang HTML5 Canvas Offline (DICOM 12/16-bit WW/WL + Per-Model XAI Switcher)
@@ -86,7 +86,7 @@ python -m venv .venv
 $env:SKIP_MODEL_LOAD='1'; .\.venv\Scripts\pytest.exe -v
 
 # 2. Chuẩn bị split sạch (gộp GT đa bác sĩ 0-overlap, cô lập ca Demo, hỗ trợ PhysioNet Test 3.000 ảnh)
-.\.venv\Scripts\python.exe scripts/prepare_splits.py
+.\.venv\Scripts\python.exe scripts/prepare_splits.py merge-yolo
 
 # 3. Đánh giá Ablation 6 bước, OOS Calibration & Kiểm định thống kê (DeLong / Bootstrap / McNemar + Holm)
 .\.venv\Scripts\python.exe scripts/evaluate.py
@@ -187,7 +187,17 @@ Nguồn: `data/evaluation/external_validation_report.json` & `data/evaluation/an
 
 ---
 
-## 5. Kịch bản Demo KHKT tại hội trường (3–5 phút, 100% Offline)
+## 5. Bản trình bày cho giám khảo
+
+Dùng ca mẫu và tài khoản hội trường trên máy cục bộ. Phiếu in ca mẫu hiển thị mã ca thay cho thông tin định danh và bỏ thông tin phòng khám, logo và tên người ký.
+
+Poster và tài liệu trình bày chỉ dùng nội dung kỹ thuật, dữ liệu mẫu và kết quả thực nghiệm. Bỏ tên người thực hiện, trường, đơn vị, chữ ký, dấu hiệu nhận diện, ảnh có mặt người và liên kết hoặc mã QR dẫn ra ngoài. Khi cần cho giám khảo xem mã nguồn hoặc tài liệu Markdown, mở bản sao cục bộ để tránh hiện tên tài khoản, URL và lịch sử commit của GitHub.
+
+- [Tóm tắt dự án](docs/SUMMARY_300W.md)
+- [Nhật ký nghiên cứu](docs/RESEARCH_LOG.md)
+- [Khai báo sử dụng AI](docs/AI_DECLARATION.md)
+
+## 6. Kịch bản Demo KHKT tại hội trường (3–5 phút, 100% Offline)
 
 1. **Khởi chạy offline với cờ hội trường:** Cắm sạc laptop (`RTX A1000`), chạy `$env:OFFLINE_DEMO_AUTH='1'; .\.venv\Scripts\python.exe app.py` và mở `http://127.0.0.1:5001`.
 2. **Bấm vào Chế độ Hội trường → chọn 1-Click `"Ca tim mạch (DICOM) — Bóng tim to & Đo CTR"`:**
@@ -196,4 +206,4 @@ Nguồn: `data/evaluation/external_validation_report.json` & `data/evaluation/an
    - Bấm **"Sinh Grad-CAM & XAI (GPU)"** (chạy bất đồng bộ) → bật từng mô hình **`RT-DETR-L` / `YOLOv8m` / `YOLO11m`** để đối chiếu sự đồng thuận và sự khác biệt giữa Transformer và CNN; bật XAI riêng cho từng tổn thương.
 3. **Bấm 1-Click `"Ca khẩn cấp — Tràn khí màng phổi"`:** Minh họa phân tầng ưu tiên **Mức 3 — Khẩn cấp** (nêu rõ là quy tắc heuristic minh họa) và ghi nhận phản hồi bác sĩ (*Đúng / Báo giả / Khoanh vùng bỏ sót*).
 4. **Mở trang `/analytics` ("Hiệu năng AI & KHKT"):** Trình bày bảng External Validation (`MontgomerySet`), Ablation Study + OOS ECE, XAI Faithfulness & Sanity Check, Benchmark `RTX A1000` 4GB VRAM và xuất gói **Active Learning YOLO (.zip)** dùng ảnh non-CLAHE gốc.
-5. **Mở Phiếu in A4 (`In A4`):** Xác nhận đầy đủ khuyến cáo giới hạn y khoa, quy ước giải phẫu Trái/Phải và bộ hồ sơ pháp lý trong thư mục `docs/`.
+5. **Mở Phiếu in A4 (`In A4`):** Xác nhận đầy đủ khuyến cáo giới hạn y khoa, quy ước giải phẫu Trái/Phải và mã ca mẫu.

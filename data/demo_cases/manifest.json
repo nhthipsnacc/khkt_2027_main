@@ -10,15 +10,13 @@
       "Pneumothorax"
     ],
     "patient": {
-      "name": "Nguyễn Văn Hùng",
-      "dob": "15/04/1988",
       "gender": "Nam",
-      "address": "Phường Ba Đình, Thành phố Hà Nội",
       "symptom_chips": [
         "sudden_chest_pain",
         "dyspnea"
       ],
-      "symptoms": "Đau nhói ngực phải đột ngột kèm khó thở tăng dần 2 giờ nay."
+      "symptoms": "Đau nhói ngực phải đột ngột kèm khó thở tăng dần 2 giờ nay.",
+      "age": 38
     }
   },
   {
@@ -30,15 +28,13 @@
       "Cardiomegaly"
     ],
     "patient": {
-      "name": "Trần Thị Mai",
-      "dob": "22/09/1956",
       "gender": "Nữ",
-      "address": "Phường Hoàn Kiếm, Thành phố Hà Nội",
       "symptom_chips": [
         "dyspnea",
         "hypertension"
       ],
-      "symptoms": "Tiền sử tăng huyết áp 10 năm, khó thở khi gắng sức, phù nhẹ 2 chi dưới."
+      "symptoms": "Tiền sử tăng huyết áp 10 năm, khó thở khi gắng sức, phù nhẹ 2 chi dưới.",
+      "age": 70
     }
   },
   {
@@ -50,16 +46,14 @@
       "Nodule/Mass"
     ],
     "patient": {
-      "name": "Lê Minh Đức",
-      "dob": "03/11/1962",
       "gender": "Nam",
-      "address": "Phường Bạch Mai, Thành phố Hà Nội",
       "symptom_chips": [
         "chronic_cough",
         "weight_loss",
         "smoking"
       ],
-      "symptoms": "Ho khan kéo dài 1 tháng, sụt 4kg, hút thuốc lá 25 năm."
+      "symptoms": "Ho khan kéo dài 1 tháng, sụt 4kg, hút thuốc lá 25 năm.",
+      "age": 64
     }
   },
   {
@@ -71,15 +65,13 @@
       "Pleural effusion"
     ],
     "patient": {
-      "name": "Phạm Thị Lan",
-      "dob": "10/06/1971",
       "gender": "Nữ",
-      "address": "Phường Đống Đa, Thành phố Hà Nội",
       "symptom_chips": [
         "dyspnea",
         "fever"
       ],
-      "symptoms": "Sốt nhẹ về chiều, nặng tức ngực và khó thở khi nằm."
+      "symptoms": "Sốt nhẹ về chiều, nặng tức ngực và khó thở khi nằm.",
+      "age": 55
     }
   },
   {
@@ -95,16 +87,14 @@
       "Pulmonary fibrosis"
     ],
     "patient": {
-      "name": "Hoàng Văn Sơn",
-      "dob": "18/02/1954",
       "gender": "Nam",
-      "address": "Phường Vĩnh Tuy, Thành phố Hà Nội",
       "symptom_chips": [
         "chronic_cough",
         "dyspnea",
         "hypertension"
       ],
-      "symptoms": "Bệnh phổi mạn tính, khó thở kéo dài, tái khám định kỳ."
+      "symptoms": "Bệnh phổi mạn tính, khó thở kéo dài, tái khám định kỳ.",
+      "age": 72
     }
   },
   {
@@ -116,12 +106,10 @@
       "No finding"
     ],
     "patient": {
-      "name": "Đỗ Thị Ngọc Anh",
-      "dob": "28/07/1995",
       "gender": "Nữ",
-      "address": "Phường Cửa Nam, Thành phố Hà Nội",
       "symptom_chips": [],
-      "symptoms": "Khám sức khỏe định kỳ hàng năm, không có triệu chứng hô hấp."
+      "symptoms": "Khám sức khỏe định kỳ hàng năm, không có triệu chứng hô hấp.",
+      "age": 31
     }
   }
 ]

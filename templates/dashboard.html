@@ -290,7 +290,7 @@
                         <div>
                             <span class="badge bg-white text-dark border font-monospace me-2">ID: {{ patient.unique_id }}</span>
                             <span class="fw-bold fs-5">{{ patient.name }}</span>
-                            <span class="text-muted small ms-2">{{ patient.dob }} ({{ patient.age }} tuổi) • {{ patient.gender }}</span>
+                            <span class="text-muted small ms-2">{% if patient.dob %}{{ patient.dob }} {% endif %}({{ patient.age }} tuổi) • {{ patient.gender }}</span>
                         </div>
                         <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">{{ results|length }} phim đã phân tích</span>
                     </div>
