@@ -1,17 +1,17 @@
 # BÁO CÁO ĐỐI CHUẨN ĐỘC LẬP (EXTERNAL VALIDATION) & KIỂM CHỨNG GIẢI PHẪU / HIỆU CHỈNH
 
-Tài liệu này tổng hợp toàn bộ kết quả thực nghiệm **đo trực tiếp từ mã nguồn trên `NVIDIA RTX A1000 Laptop GPU` 4GB VRAM** từ 5 báo cáo JSON gốc:
-- `data/evaluation/external_validation_report.json` (Đối chuẩn ngoài 100% không trùng tập train VinDr-CXR)
+Tài liệu tóm tắt số liệu ghi trong năm báo cáo JSON đi kèm. Kho chưa có đủ dữ liệu đầu vào và cache dự đoán để tái lập độc lập.
+- `data/evaluation/external_validation_report.json` (kết quả đánh giá trên MontgomerySet)
 - `data/evaluation/anatomy_report.json` (Định lượng phân vùng giải phẫu PSPNet & CTR)
-- `data/evaluation/evaluation_report.json` (Hiệu chỉnh xác suất OOS, Ablation 6 bước không nhiễu & kiểm định thống kê trên tập phát triển đã gộp GT đa bác sĩ và cô lập 6 ca Demo)
+- `data/evaluation/evaluation_report.json` (Hiệu chỉnh xác suất OOS, Ablation 6 bước & kiểm định thống kê trên tập phát triển đã gộp GT đa bác sĩ và cô lập 6 ca Demo)
 - `data/evaluation/xai_report.json` (Kiểm chứng XAI trung thực không Box Prior Bias, Faithfulness Insertion/Deletion & Weight-Randomization Sanity Check trên 105 ảnh bất thường)
 - `data/evaluation/hardware_benchmark.json` (Benchmark phần cứng thực tế 9 cấu hình trên 12 mẫu đa dạng với `allocated`/`reserved`/`pynvml` & E2E latency)
 
 ---
 
-## 1. Đối chuẩn Độc lập Trên Montgomery County CXR Set (0% VinDr-CXR Overlap)
+## 1. Đánh giá ngoài trên Montgomery County CXR Set
 
-Bộ dữ liệu **Montgomery County Chest X-ray Set** (Thư viện Y khoa Quốc gia Hoa Kỳ — NLM/NIH) gồm **`138` ảnh X-quang ngực PA** (80 bình thường, 58 bất thường/lao phổi) kèm mặt nạ phổi trái/phải vẽ tay bởi chuyên gia, hoàn toàn độc lập với VinDr-CXR (`0%` trùng lặp).
+MontgomerySet gồm 138 ảnh PA, với 80 ảnh bình thường và 58 ảnh có biểu hiện lao. Chưa có đối chiếu giữa từng ảnh đánh giá và danh sách ảnh huấn luyện của các checkpoint trong kho.
 
 ### 1.1. Sàng lọc Bất thường Cấp Ảnh (Image-Level Screening — Không Huấn luyện Lại)
 Đánh giá bằng điểm cấp ảnh không cắt ngưỡng `max(calibrated_prob)` theo quy trình chuẩn:
@@ -39,26 +39,26 @@ Toàn bộ `138/138` ảnh Montgomery có tỉ lệ không vuông (`non_square_i
 - **Đối chứng Letterbox vs Stretch trực tiếp (`anatomy_report.json`):** Combined Lung Dice `0.8663` vs `0.8706` (`Δ = -0.0043`), chênh lệch rất nhỏ về Dice trong khi letterbox bảo toàn hình học lồng ngực và bóng tim cho phép đo CTR chính xác trên phim chữ nhật. *(Ghi chú sai khác `0.0005` giữa `0.8658` ở bảng trên và `0.8663` ở `anatomy_report.json` là do `evaluate_external.py` chạy cùng luồng CLAHE còn `evaluate_anatomy.py` chạy trực tiếp trên ảnh gốc letterbox.)*
 
 ### 1.3. Trạng thái Đối chuẩn Ngoài Bổ sung (`NIH ChestX-ray14 BBox_List_2017`)
-- Đã tải sẵn và đối chiếu metadata (`984` dòng bbox trong `BBox_List_2017.csv`), ánh xạ tường minh 5 lớp tương đương lâm sàng (`1: Cardiomegaly`, `3: Lung Opacity`, `4: Nodule/Mass`, `5: Pleural effusion`, `7: Pneumothorax`) và loại trừ 4 lớp VinDr không có trong NIH BBox (`0, 2, 6, 8`). Gói ảnh `.png` NIH dung lượng lớn sẵn sàng chạy ngay qua `scripts/evaluate_external.py --nih-image-dir <path>` khi nạp đĩa ngoài.
+- Báo cáo ghi 984 dòng metadata và trạng thái `images_not_present_locally`. Chưa có kết quả đánh giá định vị trên NIH ChestX-ray14 trong báo cáo.
 
 ---
 
 ## 2. Kiểm chứng Tính Nhất quán Giải phẫu CTR vs Nhãn Cardiomegaly (VinDr Dev Subset, `n = 194`)
 
-*(Cô lập hoàn toàn 6 ca Demo; gộp GT đa bác sĩ đưa số cặp hộp trùng lặp từ **`491` → `0` cặp**; `192/194` ảnh đo được CTR hợp lệ = **`98.97%`**)*
+*(Loại 6 ca demo theo báo cáo; gộp GT đa bác sĩ đưa số cặp hộp trùng lặp từ **`491` → `0` cặp**; `192/194` ảnh đo được CTR hợp lệ = **`98.97%`**)*
 
 | Nhóm nhãn `Cardiomegaly` (GT gộp) | Số ảnh | CTR Mean ± SD | Kiểm định Mann–Whitney U | Image AUROC từ CTR thuần |
 |---|---:|---:|---:|---:|
 | **Dương tính (`Cardiomegaly`)** | `71` | **`0.5153 ± 0.0422`** | **$p = 1.821 \times 10^{-15}$** | **`0.8404`** (95% CI `[0.7823, 0.8913]`) |
 | **Âm tính** | `121` | **`0.4558 ± 0.0530`** | | |
 
-- Tại ngưỡng thống nhất `PA = 0.50` (`config.yaml`): Accuracy = `76.04%`, Sensitivity = `59.15%` (`42/71`), Specificity = `85.95%` (`104/121`), PPV = `71.19%`, NPV = `78.20%`, Cohen's $\kappa = 0.4674$. Điều này chứng minh thước đo CTR từ `PSPNet` có ý nghĩa phân tách thống kê rất mạnh ($p < 10^{-14}$) và bổ trợ trực tiếp cho detector khi hộp `Cardiomegaly` dưới ngưỡng.
+- Ở ngưỡng CTR 0,50, báo cáo ghi độ nhạy 59,15% (42/71) và độ đặc hiệu 85,95% (104/121) so với nhãn `Cardiomegaly` trong tập này.
 
 ---
 
-## 3. Hiệu chỉnh Xác suất Out-of-Sample & Ablation 6 Bước Không Nhiễu
+## 3. Hiệu chỉnh Xác suất Out-of-Sample & Ablation 6 bước
 
-*(Tập phát triển nội bộ `data/val_subset`: loại 6 ca Demo còn `194` ảnh, gộp GT đa bác sĩ `491 -> 0` overlap, chia tách phân tầng `97` Cal / `97` Held-Out Test, `19` ảnh Normal trong Test. **Lưu ý khoa học:** Vì `zero_train_leakage_verified = false` trên `val_subset`, đây là kết quả chẩn đoán nội bộ đã khử trùng GT & demo; đối chuẩn chính thức 0% leakage sử dụng MontgomerySet ở Mục 1 và VinDr PhysioNet Test 3.000 ảnh qua `scripts/prepare_splits.py`.)*
+Tập VinDr nội bộ gồm 194 ảnh sau khi loại sáu ca demo theo báo cáo, chia 97 ảnh hiệu chỉnh và 97 ảnh đánh giá. Chưa xác minh độ độc lập với dữ liệu huấn luyện. Kho có script chuẩn bị tập PhysioNet Test 3.000 ảnh và chưa kèm báo cáo đánh giá toàn bộ tập đó.
 
 ### 3.1. Temperature Scaling Liên tục (`minimize_scalar`, Out-of-Sample trên Held-Out Test)
 
@@ -80,9 +80,9 @@ Toàn bộ `138/138` ảnh Montgomery có tỉ lệ không vuông (`non_square_i
 
 | Phương pháp | mAP@50 | mAP@50:95 | Precision | Recall | F1-Score `[95% CI]` | Mean FROC | Image AUROC `[95% CI]` | OOS ECE | $p_{\text{Holm}}$ (F1 vs Proposed) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `RT-DETR-L` (Raw) | `0.5052` | `0.2657` | `0.2223` | **`0.7451`** | `0.3424` `[0.3113, 0.3831]` | `0.4301` | `0.7611` `[0.6019, 0.8924]` | `0.0611` | `0.0025` |
-| `YOLOv8m` (Raw) | `0.5211` | `0.2399` | `0.6318` | `0.3956` | `0.4866` `[0.4281, 0.5502]` | `0.4286` | `0.7375` `[0.5911, 0.8664]` | `0.0652` | `0.0025` |
-| `YOLO11m` (Raw) | `0.5163` | `0.2312` | `0.6286` | `0.3204` | `0.4244` `[0.3648, 0.4872]` | `0.4019` | `0.7760` `[0.6319, 0.8964]` | `0.0635` | `0.0025` |
+| `RT-DETR-L` (CLAHE, chưa hiệu chỉnh) | `0.5052` | `0.2657` | `0.2223` | **`0.7451`** | `0.3424` `[0.3113, 0.3831]` | `0.4301` | `0.7611` `[0.6019, 0.8924]` | `0.0611` | `0.0025` |
+| `YOLOv8m` (CLAHE, chưa hiệu chỉnh) | `0.5211` | `0.2399` | `0.6318` | `0.3956` | `0.4866` `[0.4281, 0.5502]` | `0.4286` | `0.7375` `[0.5911, 0.8664]` | `0.0652` | `0.0025` |
+| `YOLO11m` (CLAHE, chưa hiệu chỉnh) | `0.5163` | `0.2312` | `0.6286` | `0.3204` | `0.4244` `[0.3648, 0.4872]` | `0.4019` | `0.7760` `[0.6319, 0.8964]` | `0.0635` | `0.0025` |
 | `RT-DETR-L (+Cal)` | `0.5052` | `0.2657` | `0.4071` | `0.5850` | `0.4801` `[0.4410, 0.5183]` | `0.4301` | `0.7611` `[0.6019, 0.8924]` | **`0.0054`** | — |
 | `YOLOv8m (+Cal)` | `0.5211` | `0.2399` | `0.6130` | `0.4345` | `0.5085` `[0.4477, 0.5674]` | `0.4286` | `0.7375` `[0.5911, 0.8664]` | `0.0550` | — |
 | `YOLO11m (+Cal)` | `0.5163` | `0.2312` | `0.6198` | `0.3641` | `0.4587` `[0.3983, 0.5216]` | `0.4019` | `0.7760` `[0.6319, 0.8964]` | `0.0402` | — |
@@ -94,7 +94,7 @@ Toàn bộ `138/138` ảnh Montgomery có tỉ lệ không vuông (`non_square_i
 - **Điểm FROC của Mô hình Đề xuất:** `0.2573` @ `0.25 FP/img`, `0.4126` @ `0.5`, `0.5437` @ `1.0`, `0.6383` @ `2.0`, `0.7306` @ `4.0` (Mean FROC = **`0.5165`**).
 - **Chế độ vận hành lâm sàng (`per_class_thresholds` 0.20–0.30):** `mAP@50 = 0.6261`, `Precision = 0.6733`, `Recall = 0.4951`, `F1 = 0.5706`.
 - **Phân tích nhạy `IoU = 0.45`:** `mAP@50 = 0.6261`, `Precision = 0.6698`, `Recall = 0.5267`, `F1 = 0.5897`.
-- **Đỉnh bộ nhớ GPU khi đánh giá:** `peak_vram_mb = 303.0 MB` allocated, **`peak_vram_reserved_mb = 364.0 MB`** (rất an toàn dưới mức 4,096 MB của RTX A1000).
+- **Đỉnh bộ nhớ GPU khi đánh giá:** `peak_vram_mb = 303.0 MB` allocated, **`peak_vram_reserved_mb = 364.0 MB`**.
 
 ---
 
@@ -136,7 +136,7 @@ Toàn bộ `138/138` ảnh Montgomery có tỉ lệ không vuông (`non_square_i
 
 *(Đo trực tiếp trên `12` mẫu đầu vào đa dạng: `5` abnormal PNG, `1` DICOM 12/16-bit, `3` multi-lesion, `3` normal; `vram_total_mb = 4,095.6 MB`, nền Windows DWM `baseline_nvml_used_mb = 1,126.3 MB`; 9/9 cấu hình `within_4gb_budget = true`.)*
 
-| Cấu hình (`imgsz = 1024`) | `n` | Latency Mean ± SD (ms) | p95 (ms) | FPS | Allocated (MB) | Reserved (MB) | NVML Total (MB) |
+| Cấu hình (`imgsz = 1024`) | `n` | Latency Mean ± SD (ms) | p95 (ms) | FPS | Allocated (MB) | Reserved (MB) | NVML được ghi nhận (MB) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | CPU (FP32) — Ensemble 3 mô hình | 3 | `2,931.1 ± 218.3` | `3,145.6` | `0.34` | `0.0` | `0.0` | `0.0` |
 | RTX A1000 (FP32 Swap) — Ensemble 3 mô hình | 12 | `1,393.3 ± 7.1` | `1,404.6` | `0.72` | `541.9` | `702.0` | `1,568.1` |
@@ -149,6 +149,6 @@ Toàn bộ `138/138` ảnh Montgomery có tỉ lệ không vuông (`non_square_i
 | **End-to-End Pipeline (Preprocess + FP16 Swap + WBF + CTR + Render)** | 12 | **`2,059.1 ± 37.6`** | **`2,112.3`** | **`0.49`** | **`704.3`** | **`894.0`** | **`1,538.1`** |
 
 - **Phân rã độ trễ End-to-End trung bình (`2,059.1 ms`):** `preprocess = 37.9 ms` + `inference = 756.9 ms` + `wbf = 0.6 ms` + `anatomy_pspnet_ctr = 1,226.5 ms` + `render = 37.1 ms`.
-- **Ý nghĩa của đối chứng `FP16 Swap` vs `FP16 No-Swap Control`:** Khi chỉ chạy suy luận thuần, `No-Swap` nhanh hơn `124.9 ms` (`623.0` vs `747.9 ms`), nhưng tốn thêm `+178.2 MB` NVML (`1,656.3` vs `1,478.1 MB`) khi giữ cả 3 mô hình trên GPU. Trong thực tế vận hành đầy đủ (cộng thêm `PSPNet` + `HiResCAM` backward `1,992 MB` trên nền Windows DWM `~1,126 MB`), cơ chế **Sequential FP16 Swap** là yếu tố quyết định đảm bảo không tràn VRAM 4GB.
+- Đối chứng ghi độ trễ suy luận trung bình 623,0 ms với No-Swap và 747,9 ms với Swap. Các số đo áp dụng cho cấu hình và mẫu trong báo cáo.
 
 

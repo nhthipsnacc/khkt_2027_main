@@ -18,24 +18,13 @@
 
 ### 2.2. Nhóm Mức độ (b) — Được phép sử dụng CÓ KHAI BÁO TRUNG THỰC (Điều 15.1b & 15.2)
 
-| STT | Tên công cụ số / Hệ thống AI | Mục đích sử dụng | Phạm vi áp dụng cụ thể | Mức độ sử dụng & Cách học sinh kiểm chứng, làm chủ |
+| STT | Tên công cụ số / Hệ thống AI | Mục đích sử dụng | Phạm vi áp dụng cụ thể | Căn cứ đối chiếu |
 |---:|---|---|---|---|
-| 1 | **Trợ lý lập trình & kiểm toán mã nguồn AI (LLM Coding Assistant)** | Hỗ trợ rà soát lỗi lập trình, tái cấu trúc mã nguồn, sinh khung kiểm thử tự động (`pytest`), chuẩn hóa tài liệu kỹ thuật | - Rà soát lỗi bảo mật web (CSRF, XSS, IDOR, ẩn danh PHI DICOM, di dời `/media/`).<br>- Hỗ trợ tối ưu mã Python cho đánh giá thống kê (`scipy.optimize.minimize_scalar`, DeLong, McNemar, Holm-Bonferroni, Bootstrap) và viết bài test đơn vị (`45` test cases).<br>- Kiểm tra cấu trúc tuân thủ Quy chế 84/2026/TT-BGDĐT. | **Hỗ trợ từng phần (không thay thế học sinh):** Mọi đề xuất mã đều được học sinh đọc hiểu cơ sở toán học/kỹ thuật, chạy thực nghiệm trực tiếp trên máy cục bộ (`RTX A1000`), kiểm chứng qua **`45/45` bài test `pytest`**, kiểm thử trình duyệt thật Headless Chrome CDP và đối chiếu với 5 tệp JSON dữ liệu gốc trên đĩa. |
-| 2 | **Thư viện & Mô hình nền nguồn mở (Open-Source Pretrained Models)** | Làm thành phần kiến trúc nền để huấn luyện/đánh giá nguyên mẫu kỹ thuật | - Ultralytics (`RT-DETR-L`, `YOLOv8m`, `YOLO11m`) fine-tune trên dữ liệu X-quang ngực VinDr-CXR.<br>- TorchXRayVision (`ChestX-Det PSPNet`) phân vùng giải phẫu tim & phổi phục vụ đo CTR.<br>- `ensemble_boxes`, `pydicom`, `OpenCV`, `Flask`, `Bootstrap`. | Khai thác hợp lệ theo giấy phép nguồn mở; nhóm trực tiếp thiết kế kiến trúc tích hợp (Sequential FP16 Swap 4GB VRAM, tách `ranking_score` vs `calibrated_prob`, cơ chế XAI per-instance & kiểm định Faithfulness, đường ống DICOM WW/WL 12/16-bit). |
-| 3 | **Công cụ trực quan hóa & phân tích số liệu tự động (`matplotlib`, `scipy`, `scikit-learn`)** | Vẽ biểu đồ kết quả thực nghiệm và tính toán kiểm định thống kê | Sinh trực tiếp các biểu đồ (`ablation_chart.png`, `per_class_ap.png`, `confusion_matrix.png`) và tệp JSON từ kết quả chạy thật trên phần cứng. | 100% số liệu và hình ảnh biểu đồ được sinh tự động từ đầu ra mô hình trên tập dữ liệu thật, lưu vết đầy đủ trong `data/evaluation/`. |
+| 1 | Trợ lý lập trình AI | Hỗ trợ rà soát mã, tái cấu trúc và soạn tài liệu | Hỗ trợ viết khung kiểm thử và mã phân tích | Phạm vi đóng góp cụ thể cần được nhóm xác nhận từ nhật ký và hồ sơ sử dụng công cụ. |
+| 2 | Thư viện và mô hình nền | Phát hiện và phân vùng ảnh | Ultralytics, TorchXRayVision, ensemble-boxes, pydicom, OpenCV, Flask và Bootstrap | Mã nguồn và danh sách phụ thuộc thể hiện cách tích hợp. |
+| 3 | matplotlib, scipy và scikit-learn | Vẽ biểu đồ và phân tích số liệu | Script đánh giá tạo biểu đồ và báo cáo JSON | Báo cáo tổng hợp trong `data/evaluation/`. Kho chưa kèm đầy đủ đầu ra dự đoán theo từng ảnh để đối chiếu. |
 
-### 2.3. Cam kết KHÔNG Vi phạm Các Hành vi Bị Nghiêm cấm (Điều 15.1c & Điều 15.3)
-Học sinh và GVHD khẳng định dự án **KHÔNG** thực hiện bất kỳ hành vi nào sau đây:
-1. **Không** sử dụng công cụ số hoặc AI để giả mạo quá trình nghiên cứu, tạo lập hay làm sai lệch dữ liệu, số liệu thực nghiệm (Điều 15.3a). Mọi chỉ số đều xuất trực tiếp từ script thực thi trên phần cứng thực tế (`RTX A1000`) và có tệp cache/JSON gốc đối chứng.
-2. **Không** sao chép, chiếm đoạt kết quả nghiên cứu của tổ chức, cá nhân khác làm kết quả của mình (Điều 15.3b); mọi nguồn dữ liệu (VinDr-CXR, MontgomerySet, NIH) và thư viện nguồn mở đều trích dẫn rõ ràng.
-3. **Không** che giấu hay kê khai sai lệch việc sử dụng công cụ số, AI (Điều 15.3c).
-4. **Không** dùng AI tạo lập bằng chứng không có thực, giả mạo Nhật ký nghiên cứu, dữ liệu gốc hoặc làm thay học sinh các nội dung nghiên cứu cốt lõi theo Điều 16.2 (Điều 15.3d).
 
----
+### Xác nhận nội dung kê khai
 
-## 3. Khẳng định Quyền Làm chủ Nội dung Nghiên cứu Cốt lõi của Học sinh (Điều 16.2)
-
-Đối với **Dự án Kỹ thuật**, học sinh trực tiếp nắm vững, thực hiện và sẵn sàng bảo vệ trực tiếp trước Ban Giám khảo toàn bộ nội dung cốt lõi:
-- **Thiết kế kiến trúc:** Vì sao kết hợp Transformer (`RT-DETR-L`) với CNN (`YOLOv8m`, `YOLO11m`); vì sao cần tách `calibrated_prob` khỏi `ranking_score` để khắc phục điểm bất động `0.50` của hàm `sigmoid(logit(p)/T)`; vì sao tắt lật ngang `fliplr=0.0` và `tta_hflip=false` trên phim X-quang ngực.
-- **Chế tạo & tối ưu nguyên mẫu:** Cơ chế nạp RAM + chuyển tuần tự FP16 (Sequential GPU Swap) giữ `reserved VRAM < 3.3 GB` dưới Windows DWM; thiết kế XAI per-instance loại bỏ Box Prior Bias; kỹ thuật ẩn danh PHI DICOM và tách vùng lưu trữ `/media/` có kiểm tra quyền `doctor_id`.
-- **Kiểm tra & phân tích giới hạn:** Tự đọc hiểu kết quả Ablation 6 bước, kiểm định DeLong/McNemar/Holm-Bonferroni, phân tích ca sai sót (`FAILURE_ANALYSIS.md`) và công bố minh bạch các giới hạn của nguyên mẫu.
+Nhóm thực hiện cần đối chiếu bản khai với công việc và hồ sơ thực tế trước khi nộp.

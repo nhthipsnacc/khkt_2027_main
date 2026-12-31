@@ -11,14 +11,14 @@ Tài liệu này đặt **AI Medical v2.0** trong bối cảnh các công trình
    - **Hạn chế cho bài toán tuyến cơ sở:** Chỉ xuất nhãn cấp ảnh (classification) chứ không vẽ hộp khoanh vùng tổn thương (object detection); bản đồ giải thích dừng ở CAM đơn tầng độ phân giải thấp; không tích hợp đo giải phẫu CTR hay quy trình xử lý DICOM/PHI hoàn chỉnh.
 2. **VinDr-CXR Baseline (Nguyen et al., VinBigData / PhysioNet 2022):**
    - Công bố bộ dữ liệu X-quang ngực chuẩn Việt Nam (`15,000` ảnh train gán nhãn bởi 3 bác sĩ độc lập + `3,000` ảnh test gán nhãn đồng thuận bởi 5 bác sĩ) cùng các baseline đơn/đa detector (`Faster R-CNN`, `EfficientDet`, `YOLOv5`) chạy chủ yếu trên máy chủ GPU 16–32GB VRAM.
-   - **Khoảng trống kỹ thuật:** Các baseline học thuật chưa tối ưu cho laptop phổ thông 4GB VRAM, chưa hiệu chỉnh xác suất liên kiến trúc (Transformer + CNN) gắn với phân tách `ranking_score` vs `calibrated_prob`, và chưa đóng gói thành hệ thống web offline tuân thủ ẩn danh hóa PHI/bảo mật ứng dụng.
+   - Trong dự án này, VinDr-CXR là nguồn nhãn tham chiếu. Các kết quả trong kho áp dụng cho tập đánh giá được mô tả trong từng báo cáo.
 3. **Qure.ai (`qXR`) & Lunit (`INSIGHT CXR`):**
    - Là các sản phẩm y tế thương mại đã đạt chứng nhận lâm sàng (CE Mark / FDA 510(k) cho một số chỉ định cụ thể), huấn luyện trên hàng triệu phim X-quang đa trung tâm, tích hợp PACS/HL7 doanh nghiệp.
-   - **Khoảng trống tiếp cận tại tuyến y tế cơ sở / giáo dục:** Chi phí bản quyền cao, thường yêu cầu hạ tầng cloud hoặc máy chủ GPU chuyên dụng (đòi hỏi băng thông Internet/quy trình phê duyệt hạ tầng phức tạp), mã nguồn đóng khiến không thể kiểm chứng trực tiếp mức độ trung thực XAI hay tùy biến luồng Active Learning phục vụ đào tạo tại chỗ.
+   - Các sản phẩm thương mại có chỉ định và phương án triển khai theo từng phiên bản. [FDA qXR-Detect](https://www.accessdata.fda.gov/cdrh_docs/pdf25/K251934.pdf) · [FDA Lunit INSIGHT CXR Triage](https://www.accessdata.fda.gov/cdrh_docs/pdf21/K211733.pdf)
 
 ---
 
-## 2. Bảng So sánh Toàn diện (Kiến trúc, XAI, Giải phẫu CTR, Phần cứng 4GB VRAM & Bảo mật PHI)
+## 2. Bảng đối chiếu (Kiến trúc, XAI, Giải phẫu CTR, Phần cứng 4GB VRAM & Bảo mật PHI)
 
 | Tiêu chí so sánh | CheXNet (2017) | VinDr-CXR Academic Baseline (2022) | Qure.ai `qXR` / Lunit `INSIGHT CXR` | **AI Medical v2.0 (Dự án Kỹ thuật KHKT)** |
 |---|---|---|---|---|
@@ -27,9 +27,9 @@ Tài liệu này đặt **AI Medical v2.0** trong bối cảnh các công trình
 | **Hợp nhất & Hiệu chỉnh xác suất** | Softmax/Sigmoid đơn mô hình | WBF/NMS cơ bản, ít tập trung hiệu chỉnh ECE liên họ | Hiệu chỉnh nội bộ trên tập đa trung tâm quy mô lớn | **Temperature Scaling liên tục (`minimize_scalar`) + Per-Class AP-Weighted WBF**, tách biệt `ranking_score` và `calibrated_prob` (khử điểm bất động `0.50`) + đo bất định Transformer–CNN |
 | **Giải thích mô hình (XAI)** | Grad-CAM đơn tầng cấp ảnh (không tách từng tổn thương cùng lớp) | Thường không tích hợp hoặc chỉ hiển thị bbox | Heatmap đường viền bất thường (không công khai kiểm định Sanity Check/Faithfulness mã nguồn mở) | **XAI đa tầng trung thực (gỡ Box Prior Bias):** `raw_model_saliency` HiResCAM per-instance (`PG 86.67%`, `RT-DETR-L 77.14%`, 77 cặp cùng lớp `92.21% < 0.90`), đạt Insertion/Deletion (`+0.3256` / `+0.2084`) & Sanity Check (cả CNN và Transformer PASS) |
 | **Giải phẫu & Đo CTR tự động** | Không | Không | Có (tích hợp trong gói thương mại) | **TorchXRayVision `PSPNet` (aspect-preserving letterbox 512)** phân vùng Phổi Trái/Phải & Tim đúng quy ước X-quang, tự động tính **CTR** (ngưỡng PA `0.50` / AP `0.55`), đối chuẩn trên `MontgomerySet` (**Combined Dice `0.8663`**, CTR valid `99.28%`; VinDr CTR AUROC `0.8404`) |
-| **Ràng buộc phần cứng & Offline** | GPU tiêu chuẩn (nhẹ nhưng chỉ 224×224) | Máy chủ GPU 16–32GB VRAM cho ensemble 1024×1024 | Cloud API hoặc On-premise GPU server chuyên dụng (chi phí cao) | **100% Offline trên Laptop `RTX A1000` 4GB VRAM** nhờ Sequential FP16 Swap (**E2E `2,059.1 ms`**, `reserved VRAM 894.0 MB`; 3-model HiResCAM `1,992.0 MB`), 0 URL mạng ngoài |
-| **Xử lý DICOM & Bảo mật PHI** | Đọc PNG 8-bit tiền xử lý sẵn | Script nghiên cứu rời rạc, không có tầng web/bảo mật | Đạt chuẩn doanh nghiệp (HIPAA/DICOM PACS, chi phí cao) | **Đọc DICOM nén (`pylibjpeg`, `VOI LUT`, `MONOCHROME1`)**, **tự động xóa 100% thẻ PHI/Private Tags**, đường ống **DICOM WW/WL 12/16-bit thực**, cô lập ảnh tại `storage/` qua `/media/` theo `doctor_id`, CSRF, chống XSS/IDOR |
-| **Quy mô kiểm chứng & Mức sẵn sàng lâm sàng** | Kiểm chứng học thuật trên ChestX-ray14 | Kiểm chứng học thuật trên VinDr-CXR (3,000 ảnh test) | **Đã kiểm chứng lâm sàng đa trung tâm (FDA/CE)** | **Nguyên mẫu kỹ thuật nghiên cứu học sinh:** đối chuẩn ngoài `MontgomerySet` (**AUROC `0.9487`, Normal FPR `11.25%`**) + VinDr dev (`mAP@50 62.61%`, `F1 57.61%`, `45/45 pytest`), **chưa qua Clinical Reader Study**, không thay thế bác sĩ |
+| **Triển khai** | Mô hình nghiên cứu | Bộ dữ liệu nghiên cứu | Tùy phiên bản sản phẩm | Demo dùng tài nguyên cục bộ. Benchmark ghi 2.059,1 ms cho luồng phân tích ảnh trên RTX A1000 Laptop GPU. |
+| **Xử lý DICOM** | — | Bộ ảnh DICOM | Tùy phiên bản sản phẩm | Đọc DICOM, điều chỉnh cửa sổ, lọc một danh sách thẻ định danh và kiểm tra quyền truy cập ảnh đã lưu. |
+| **Quy mô kiểm chứng & Mức sẵn sàng lâm sàng** | Kiểm chứng học thuật trên ChestX-ray14 | Kiểm chứng học thuật trên VinDr-CXR (3,000 ảnh test) | Hồ sơ 510(k) theo thiết bị và chỉ định | **Nguyên mẫu kỹ thuật nghiên cứu học sinh:** đối chuẩn ngoài `MontgomerySet` (**AUROC `0.9487`, Normal FPR `11.25%`**) + VinDr dev (`mAP@50 62.61%`, `F1 57.61%`, `45/45 pytest`), **chưa qua Clinical Reader Study**, không thay thế bác sĩ |
 
 ---
 
@@ -43,7 +43,7 @@ Tài liệu này đặt **AI Medical v2.0** trong bối cảnh các công trình
 3. **Tại sao phải khóa `fliplr=0.0` / `tta_hflip=false` trong X-quang ngực?**
    - Khác với ảnh tự nhiên (COCO), lồng ngực người **bất đối xứng giải phẫu** (mỏm tim và quai động mạch chủ nằm lệch trái, vòm hoành phải thường cao hơn vòm hoành trái do gan). Lật ngang ảnh tạo ra hình ảnh đảo ngược phủ tạng (*situs inversus*) giả tạo làm sai lệch đặc trưng giải phẫu; do đó hệ thống khóa cứng `tta_hflip=false` ở suy luận và xuất sẵn `scripts/train_clean.py` với `fliplr=0.0` cho tái huấn luyện sạch.
 4. **Định vị trung thực so với sản phẩm thương mại:**
-   - AI Medical v2.0 **không** cạnh tranh trực tiếp với các thiết bị y tế đã đạt chứng nhận FDA/CE như `qXR` hay `INSIGHT CXR` về độ phủ dữ liệu lâm sàng. Thay vào đó, dự án chứng minh một **nguyên mẫu kỹ thuật mã nguồn mở, minh bạch toán học, chạy 100% offline trên laptop 4GB VRAM chi phí thấp** với quy trình kiểm chứng định lượng khắt khe (Zero-Overlap GT, Statistical Testing, XAI Faithfulness, PHI Scrubbing) phù hợp cho hỗ trợ sàng lọc sơ bộ, nghiên cứu và đào tạo y khoa.
+   - Dự án là nguyên mẫu sàng lọc ảnh X-quang ngực. Các số liệu trong bảng tóm tắt phép thử nghiên cứu theo từng bộ dữ liệu.
 
 ---
 
