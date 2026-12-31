@@ -5,7 +5,7 @@
 ---
 
 ## 1. Thông tin dự án
-- **Tên dự án:** AI Medical v2.0 — Hệ thống Hỗ trợ Sàng lọc & Giải thích Chẩn đoán X-Quang Ngực Đa Kiến Trúc Tối Ưu Cho Phần Cứng 4GB VRAM
+- **Tên dự án:** Hệ thống AI đa mô hình tích hợp bản đồ giải thích hỗ trợ chẩn đoán X-quang ngực
 - **Lĩnh vực dự thi:** #8. Công nghệ thông tin — **Dự án Kỹ thuật**
 
 ---
