@@ -1,4 +1,4 @@
-# Cấu hình trung tâm hệ thống AI Medical (KHKT 2025)
+# Cấu hình trung tâm hệ thống AI Medical (KHKT 2027)
 app:
   host: "127.0.0.1"
   port: 5001

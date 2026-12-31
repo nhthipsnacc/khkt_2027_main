@@ -68,7 +68,7 @@ Nguyên mẫu hỗ trợ đọc phim X-quang ngực và có luồng demo cục b
 ## 2. Kiến trúc hệ thống
 
 ```text
-KHKT_2025-main/
+KHKT_2027-main/
 ├── app.py                        # Entry point Flask (CSRFProtect, DB migration, tắt reloader chống trùng VRAM)
 ├── config.yaml                   # Cấu hình trung tâm: offline_demo_auth=false, 4GB VRAM, ngưỡng CTR PA/AP, 9 lớp bệnh
 ├── models.py                     # SQLAlchemy ORM: User, UserSettings, Patient (UniqueConstraint doctor+id), Visit, DiagnosisResult, Finding, DoctorFeedback
@@ -96,6 +96,8 @@ KHKT_2025-main/
 ---
 
 ## 3. Hướng dẫn cài đặt, khởi chạy & chế độ Demo Hội trường
+
+Khi chạy cục bộ, ứng dụng tạo khóa ký phiên riêng trong `instance/` nếu chưa đặt biến môi trường `SECRET_KEY`. Dùng khóa riêng cho mỗi môi trường và giữ khóa ngoài Git. Chế độ vào nhanh hội trường chỉ nhận yêu cầu từ máy cục bộ.
 
 ### 3.1. Khởi chạy tiêu chuẩn (An toàn mặc định: `offline_demo_auth: false`)
 Trong `config.yaml`, tùy chọn `app.offline_demo_auth` mặc định là **`false`** nhằm tắt đăng nhập không mật khẩu (`/demo_login`) trong vận hành thường nhật:

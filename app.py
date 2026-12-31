@@ -26,7 +26,7 @@ from models import (
     ensure_schema_upgraded,
 )
 from routes.analytics import register_analytics_routes
-from routes.auth import register_auth_routes
+from routes.auth import offline_demo_configured, register_auth_routes
 from routes.diagnosis import register_diagnosis_routes
 from routes.helpers import build_media_url, load_address_data
 from routes.patients import register_patient_routes
@@ -238,7 +238,7 @@ if __name__ == "__main__":
     cfg = load_config().get("app", {})
     # QUAN TRỌNG: use_reloader=False để tránh Flask tạo 2 process nạp trùng model làm tràn RTX A1000 4GB VRAM!
     app.run(
-        host=os.environ.get("FLASK_HOST", cfg.get("host", "127.0.0.1")),
+        host="127.0.0.1" if offline_demo_configured() else os.environ.get("FLASK_HOST", cfg.get("host", "127.0.0.1")),
         port=int(os.environ.get("FLASK_PORT", cfg.get("port", 5001))),
         debug=bool(cfg.get("debug", False)),
         use_reloader=False,

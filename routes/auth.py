@@ -11,13 +11,15 @@ from models import User, db
 from routes.helpers import ADDRESS_DATA, send_email_safe, validate_dob
 
 
-def _is_offline_demo_enabled() -> bool:
-    """Ưu tiên biến môi trường OFFLINE_DEMO_AUTH, sau đó mới đọc config.yaml (mặc định an toàn False)."""
+def offline_demo_configured() -> bool:
     env_override = os.environ.get("OFFLINE_DEMO_AUTH")
     if env_override is not None and env_override.strip() != "":
         return env_override.strip().lower() in ("1", "true", "yes", "on")
     return bool(load_config().get("app", {}).get("offline_demo_auth", False))
 
+
+def _is_offline_demo_enabled() -> bool:
+    return request.remote_addr in ("127.0.0.1", "::1") and offline_demo_configured()
 
 def _generate_otp_code() -> str:
     """Sinh mã OTP 6 chữ số bằng bộ sinh ngẫu nhiên mật mã học `secrets`."""

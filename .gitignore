@@ -6,14 +6,26 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 
-# Environment & local DB
+# Environment, signing keys and local databases
 .env
-instance/*.db
-instance/*.db-journal
+.env.*
+!.env.example
+/instance/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
 
 # Runtime user files & large downloaded datasets
 storage/
 static/uploads/
+static/logos/
 static/results/
 static/xai/
 data/val_subset/
