@@ -31,6 +31,17 @@ Dấu **—** nghĩa là phiên bản hiện tại không có lớp đầu ra t�
 
 [Cấu hình chín lớp của ứng dụng](config.yaml)
 
+### Nguồn dữ liệu và minh chứng trong kho
+
+| Bộ dữ liệu | Vai trò trong dự án | Nguồn và minh chứng |
+| --- | --- | --- |
+| VinBigData Chest X-ray Abnormalities Detection | Nguồn gốc của danh mục 14 nhãn ở trên. Báo cáo nội bộ dùng 194 ảnh từ tập phát triển VinDr sau khi loại các ca demo theo báo cáo. | [Dữ liệu và nhãn trên Kaggle](https://www.kaggle.com/competitions/vinbigdata-chest-xray-abnormalities-detection/data) · [Báo cáo tập phát triển](data/evaluation/evaluation_report.json) · [Danh mục ca mẫu](data/demo_cases/manifest.json) |
+| VinDr-CXR v1.0.0 | Bản phát hành có 15.000 ảnh huấn luyện và 3.000 ảnh test. Kho có script chuẩn bị tập test, chưa kèm báo cáo đánh giá đầy đủ trên 3.000 ảnh. Tệp gốc cần quyền truy cập và thỏa thuận sử dụng dữ liệu của PhysioNet. | [Bộ dữ liệu trên PhysioNet](https://physionet.org/content/vindr-cxr/1.0.0/) · [Bài báo mô tả dữ liệu](https://www.nature.com/articles/s41597-022-01498-w) · [Script chuẩn bị](scripts/prepare_splits.py) |
+| Montgomery County CXR Set | Báo cáo đánh giá ngoài dùng 138 ảnh PA cho sàng lọc cấp ảnh và đối chiếu phân vùng với mặt nạ phổi. | [Ảnh và mặt nạ phổi từ NLM](https://www.lhncbc.nlm.nih.gov/CHRB/CHRB-resources.html) · [Báo cáo đánh giá ngoài](data/evaluation/external_validation_report.json) · [Báo cáo phân vùng](data/evaluation/anatomy_report.json) |
+| NIH ChestX-ray14 | Báo cáo ghi nhận metadata `BBox_List_2017.csv` và trạng thái thiếu ảnh. Chưa có kết quả đánh giá định vị trên bộ này. | [Kho dữ liệu NIH Clinical Center](https://nihcc.app.box.com/v/ChestXray-NIHCC) · [Báo cáo ghi trạng thái](data/evaluation/external_validation_report.json) |
+
+Liên kết nguồn xác nhận nguồn phát hành và mô tả bộ dữ liệu. Để kiểm tra lại mỗi phép đo cần danh sách ảnh, nhãn và đầu ra dự đoán tương ứng.
+
 ## 1. Mục tiêu & Điểm mới khoa học (Scientific Novelty)
 
 Nguyên mẫu hỗ trợ đọc phim X-quang ngực và có luồng demo cục bộ sau khi cài thư viện và tải trọng số.
@@ -76,7 +87,7 @@ KHKT_2025-main/
 ├── storage/                      # Thư mục lưu trữ riêng tư ngoài static/ (uploads/, results/, xai/) — chỉ truy cập qua /media/
 ├── tests/                        # Bộ kiểm thử tự động pytest (45 test cases bao phủ dữ liệu, ensemble, XAI, giải phẫu, bảo mật & migration)
 ├── docs/                         # 7 tài liệu khoa học & tài liệu dự án
-├── data/evaluation/              # 5 báo cáo JSON định lượng gốc & prediction cache (*.json.gz)
+├── data/evaluation/              # 5 báo cáo JSON tổng hợp
 ├── model/                        # best1.pt (RT-DETR-L), best2.pt (YOLOv8m), best3.pt (YOLO11m), pspnet_chestxray_best_model_4.pth, registry.yaml
 ├── static/js/medical_viewer.js   # Trình xem phim X-quang HTML5 Canvas Offline (DICOM 12/16-bit WW/WL + Per-Model XAI Switcher)
 └── templates/                    # Giao diện HTML

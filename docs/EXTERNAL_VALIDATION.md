@@ -11,7 +11,7 @@ Tài liệu tóm tắt số liệu ghi trong năm báo cáo JSON đi kèm. Kho c
 
 ## 1. Đánh giá ngoài trên Montgomery County CXR Set
 
-MontgomerySet gồm 138 ảnh PA, với 80 ảnh bình thường và 58 ảnh có biểu hiện lao. Chưa có đối chiếu giữa từng ảnh đánh giá và danh sách ảnh huấn luyện của các checkpoint trong kho.
+MontgomerySet gồm 138 ảnh PA, với 80 ảnh bình thường và 58 ảnh có biểu hiện lao. Chưa có đối chiếu giữa từng ảnh đánh giá và danh sách ảnh huấn luyện của các checkpoint trong kho. [Nguồn ảnh và mặt nạ phổi của NLM](https://www.lhncbc.nlm.nih.gov/CHRB/CHRB-resources.html) · [Bài báo công bố bộ dữ liệu](https://qims.amegroups.org/article/view/5132/html)
 
 ### 1.1. Sàng lọc Bất thường Cấp Ảnh (Image-Level Screening — Không Huấn luyện Lại)
 Đánh giá bằng điểm cấp ảnh không cắt ngưỡng `max(calibrated_prob)` theo quy trình chuẩn:
@@ -39,7 +39,7 @@ Toàn bộ `138/138` ảnh Montgomery có tỉ lệ không vuông (`non_square_i
 - **Đối chứng Letterbox vs Stretch trực tiếp (`anatomy_report.json`):** Combined Lung Dice `0.8663` vs `0.8706` (`Δ = -0.0043`), chênh lệch rất nhỏ về Dice trong khi letterbox bảo toàn hình học lồng ngực và bóng tim cho phép đo CTR chính xác trên phim chữ nhật. *(Ghi chú sai khác `0.0005` giữa `0.8658` ở bảng trên và `0.8663` ở `anatomy_report.json` là do `evaluate_external.py` chạy cùng luồng CLAHE còn `evaluate_anatomy.py` chạy trực tiếp trên ảnh gốc letterbox.)*
 
 ### 1.3. Trạng thái Đối chuẩn Ngoài Bổ sung (`NIH ChestX-ray14 BBox_List_2017`)
-- Báo cáo ghi 984 dòng metadata và trạng thái `images_not_present_locally`. Chưa có kết quả đánh giá định vị trên NIH ChestX-ray14 trong báo cáo.
+- Báo cáo ghi 984 dòng metadata và trạng thái `images_not_present_locally`. Chưa có kết quả đánh giá định vị trên NIH ChestX-ray14 trong báo cáo. [Kho dữ liệu NIH Clinical Center](https://nihcc.app.box.com/v/ChestXray-NIHCC)
 
 ---
 
@@ -58,7 +58,7 @@ Toàn bộ `138/138` ảnh Montgomery có tỉ lệ không vuông (`non_square_i
 
 ## 3. Hiệu chỉnh Xác suất Out-of-Sample & Ablation 6 bước
 
-Tập VinDr nội bộ gồm 194 ảnh sau khi loại sáu ca demo theo báo cáo, chia 97 ảnh hiệu chỉnh và 97 ảnh đánh giá. Chưa xác minh độ độc lập với dữ liệu huấn luyện. Kho có script chuẩn bị tập PhysioNet Test 3.000 ảnh và chưa kèm báo cáo đánh giá toàn bộ tập đó.
+Tập VinDr nội bộ gồm 194 ảnh sau khi loại sáu ca demo theo báo cáo, chia 97 ảnh hiệu chỉnh và 97 ảnh đánh giá. Chưa xác minh độ độc lập với dữ liệu huấn luyện. Kho có script chuẩn bị tập PhysioNet Test 3.000 ảnh và chưa kèm báo cáo đánh giá toàn bộ tập đó. [VinBigData trên Kaggle](https://www.kaggle.com/competitions/vinbigdata-chest-xray-abnormalities-detection/data) · [VinDr-CXR v1.0.0 trên PhysioNet](https://physionet.org/content/vindr-cxr/1.0.0/)
 
 ### 3.1. Temperature Scaling Liên tục (`minimize_scalar`, Out-of-Sample trên Held-Out Test)
 
