@@ -1,3 +1,4 @@
+import math
 import json
 import os
 import shutil
@@ -668,7 +669,7 @@ def register_diagnosis_routes(app):
         if finding_id is not None and str(finding_id).strip() != "":
             try:
                 fid_int = int(finding_id)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 return jsonify({"success": False, "message": "finding_id không hợp lệ"}), 400
             f_obj = db.session.get(Finding, fid_int)
             # Chống IDOR: finding_id bắt buộc phải tồn tại và thuộc đúng DiagnosisResult này
@@ -680,26 +681,40 @@ def register_diagnosis_routes(app):
 
         corr_cid = data.get("corrected_class_id")
         corr_cname = None
-        if corr_cid is not None and str(corr_cid) != "":
-            corr_cid = int(corr_cid)
+        if corr_cid is not None and str(corr_cid).strip() != "":
+            try:
+                corr_cid = int(str(corr_cid))
+            except (TypeError, ValueError, OverflowError):
+                return jsonify({"success": False, "message": "corrected_class_id không hợp lệ (cần số nguyên 0..8)"}), 400
+            if corr_cid < 0 or corr_cid > 8:
+                return jsonify({"success": False, "message": "corrected_class_id phải nằm trong khoảng 0..8"}), 400
             corr_cname = get_class_info(corr_cid)["name"]
         else:
             corr_cid = None
 
         bbox = data.get("bbox")
         bx1 = bx2 = by1 = by2 = None
-        if isinstance(bbox, list) and len(bbox) == 4:
-            bx1, by1, bx2, by2 = [float(v) for v in bbox]
+        if bbox is not None:
+            if not isinstance(bbox, list) or len(bbox) != 4:
+                return jsonify({"success": False, "message": "bbox phải là mảng gồm đúng 4 số [x1, y1, x2, y2]"}), 400
+            try:
+                bx1, by1, bx2, by2 = [float(v) for v in bbox]
+            except (TypeError, ValueError, OverflowError):
+                return jsonify({"success": False, "message": "bbox chứa giá trị không phải số hợp lệ"}), 400
+            if not all(math.isfinite(v) for v in (bx1, by1, bx2, by2)):
+                return jsonify({"success": False, "message": "bbox chứa giá trị NaN/Infinity không hợp lệ"}), 400
+            if bx2 < bx1:
+                bx1, bx2 = bx2, bx1
+            if by2 < by1:
+                by1, by2 = by2, by1
             img_w, img_h = _get_result_image_dims(res, app.config.get("STORAGE_FOLDER"))
             if img_w and img_h:
                 bx1 = max(0.0, min(img_w, bx1))
                 bx2 = max(0.0, min(img_w, bx2))
                 by1 = max(0.0, min(img_h, by1))
                 by2 = max(0.0, min(img_h, by2))
-            if bx2 < bx1:
-                bx1, bx2 = bx2, bx1
-            if by2 < by1:
-                by1, by2 = by2, by1
+            if bx2 <= bx1 or by2 <= by1:
+                return jsonify({"success": False, "message": "bbox suy biến (x1 >= x2 hoặc y1 >= y2 sau chuẩn hóa)"}), 400
         elif f_obj is not None:
             bx1, by1, bx2, by2 = f_obj.x1, f_obj.y1, f_obj.x2, f_obj.y2
 

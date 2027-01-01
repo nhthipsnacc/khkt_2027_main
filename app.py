@@ -3,7 +3,7 @@ import secrets
 from datetime import timedelta
 from dotenv import load_dotenv
 from flask import Flask, abort, redirect, request, send_from_directory, url_for
-from flask_admin import Admin
+from flask_admin import Admin, AdminIndexView
 from flask_admin.contrib.sqla import ModelView
 from flask_login import LoginManager, current_user, login_required
 from flask_mail import Mail
@@ -59,6 +59,14 @@ def _load_or_create_secret_key() -> str:
     except OSError:
         pass
     return new_key
+
+
+class SecureAdminIndexView(AdminIndexView):
+    def is_accessible(self):
+        return current_user.is_authenticated and bool(getattr(current_user, "is_admin", False))
+
+    def inaccessible_callback(self, name, **kwargs):
+        return redirect(url_for("login", next=request.url))
 
 
 class SecureAdminModelView(ModelView):
@@ -128,7 +136,7 @@ def create_app(load_models_on_start: bool = True) -> Flask:
     def load_user(user_id):
         return db.session.get(User, int(user_id))
 
-    admin = Admin(app, name="Hệ Thống Quản Lý AI Medical")
+    admin = Admin(app, name="Hệ Thống Quản Lý AI Medical", index_view=SecureAdminIndexView())
     admin.add_view(UserAdminView(User, db, name="Người dùng"))
     admin.add_view(SecureAdminModelView(Patient, db, name="Bệnh nhân"))
     admin.add_view(SecureAdminModelView(Visit, db, name="Lượt khám"))

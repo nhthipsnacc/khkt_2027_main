@@ -1,5 +1,5 @@
 """
-Phase 4 (P4-03): Đóng gói & kiểm chứng tài sản trọng số offline cho trình diễn 100% không cần Internet.
+Phase 4 (P4-03): Đóng gói & kiểm chứng tài sản trọng số offline cho trình diễn khi không có Internet.
 Sao chép/xác minh trọng số TorchXRayVision ChestX-Det PSPNet (`pspnet_chestxray_best_model_4.pth`)
 từ cache người dùng vào `model/pspnet_chestxray_best_model_4.pth` và kiểm tra đủ 3 checkpoint `best1..3.pt`.
 """
@@ -16,6 +16,50 @@ if BASE_DIR not in sys.path:
 
 from core.anatomy import PSPNET_WEIGHTS_FILENAME
 
+GIT_LFS_POINTER_HEADER = b"version https://git-lfs.github.com/spec/v1"
+MIN_WEIGHT_SIZE_BYTES = 10_000_000  # 10 MB
+
+
+def is_git_lfs_pointer(path: str) -> bool:
+    """Phát hiện tệp chỉ là Git LFS pointer (~133 byte) chưa được `git lfs pull`."""
+    if not os.path.isfile(path):
+        return False
+    try:
+        with open(path, "rb") as f:
+            head = f.read(200)
+        return GIT_LFS_POINTER_HEADER in head
+    except OSError:
+        return False
+
+
+def check_weight_file(path: str, min_bytes: int = MIN_WEIGHT_SIZE_BYTES) -> Dict:
+    """Kiểm tra tệp trọng số thật: tồn tại, KHÔNG phải Git LFS pointer và kích thước > min_bytes (10 MB)."""
+    exists = os.path.isfile(path)
+    if not exists:
+        return {
+            "ready": False,
+            "path": path,
+            "size_mb": 0.0,
+            "is_lfs_pointer": False,
+            "error": "missing",
+        }
+    size_bytes = os.path.getsize(path)
+    lfs_ptr = is_git_lfs_pointer(path)
+    ready = bool((not lfs_ptr) and size_bytes > min_bytes)
+    info: Dict = {
+        "ready": ready,
+        "path": path,
+        "size_mb": round(size_bytes / (1024 * 1024), 2),
+        "is_lfs_pointer": lfs_ptr,
+    }
+    if lfs_ptr:
+        info["error"] = "git_lfs_pointer_not_pulled"
+        info["hint"] = "Chạy 'git lfs install && git lfs pull' để tải tệp trọng số nhị phân thật."
+    elif size_bytes <= min_bytes:
+        info["error"] = "file_too_small"
+        info["hint"] = f"Tệp trọng số nhỏ hơn ngưỡng tối thiểu {min_bytes // 1_000_000} MB (có thể hỏng hoặc chưa tải đủ)."
+    return info
+
 
 def _sha256_prefix(path: str, chunk_size: int = 1024 * 1024) -> str:
     h = hashlib.sha256()
@@ -28,8 +72,9 @@ def _sha256_prefix(path: str, chunk_size: int = 1024 * 1024) -> str:
     return h.hexdigest()[:16]
 
 
-def prefetch_offline_assets(download_if_missing: bool = False) -> Dict:
-    model_dir = os.path.join(BASE_DIR, "model")
+def prefetch_offline_assets(download_if_missing: bool = False, model_dir: str = None) -> Dict:
+    if model_dir is None:
+        model_dir = os.path.join(BASE_DIR, "model")
     os.makedirs(model_dir, exist_ok=True)
     dst_pspnet = os.path.join(model_dir, PSPNET_WEIGHTS_FILENAME)
 
@@ -41,25 +86,22 @@ def prefetch_offline_assets(download_if_missing: bool = False) -> Dict:
 
     status = {"pspnet": {}, "detectors": {}}
 
-    if os.path.isfile(dst_pspnet) and os.path.getsize(dst_pspnet) > 10_000_000:
+    psp_check = check_weight_file(dst_pspnet, min_bytes=MIN_WEIGHT_SIZE_BYTES)
+    if psp_check["ready"]:
         status["pspnet"] = {
-            "ready": True,
+            **psp_check,
             "action": "already_present",
-            "path": dst_pspnet,
-            "size_mb": round(os.path.getsize(dst_pspnet) / (1024 * 1024), 2),
             "sha256_prefix": _sha256_prefix(dst_pspnet),
         }
     else:
         copied = False
         for src in candidate_sources:
-            if src and os.path.isfile(src) and os.path.getsize(src) > 10_000_000:
+            if src and check_weight_file(src, min_bytes=MIN_WEIGHT_SIZE_BYTES)["ready"]:
                 shutil.copy2(src, dst_pspnet)
                 status["pspnet"] = {
-                    "ready": True,
+                    **check_weight_file(dst_pspnet, min_bytes=MIN_WEIGHT_SIZE_BYTES),
                     "action": "copied_from_local_cache",
                     "source": src,
-                    "path": dst_pspnet,
-                    "size_mb": round(os.path.getsize(dst_pspnet) / (1024 * 1024), 2),
                     "sha256_prefix": _sha256_prefix(dst_pspnet),
                 }
                 copied = True
@@ -69,31 +111,25 @@ def prefetch_offline_assets(download_if_missing: bool = False) -> Dict:
             try:
                 import torchxrayvision as xrv
                 xrv.baseline_models.chestx_det.PSPNet(cache_dir=model_dir)
+                post_check = check_weight_file(dst_pspnet, min_bytes=MIN_WEIGHT_SIZE_BYTES)
                 status["pspnet"] = {
-                    "ready": os.path.isfile(dst_pspnet),
+                    **post_check,
                     "action": "downloaded_to_model_dir",
-                    "path": dst_pspnet,
-                    "size_mb": round(os.path.getsize(dst_pspnet) / (1024 * 1024), 2) if os.path.isfile(dst_pspnet) else 0.0,
-                    "sha256_prefix": _sha256_prefix(dst_pspnet) if os.path.isfile(dst_pspnet) else "",
+                    "sha256_prefix": _sha256_prefix(dst_pspnet) if post_check["ready"] else "",
                 }
             except Exception as e:
                 status["pspnet"] = {"ready": False, "action": "download_failed", "error": str(e)}
         elif not copied:
             status["pspnet"] = {
-                "ready": False,
-                "action": "missing_locally",
+                **psp_check,
+                "action": "lfs_pointer_not_pulled" if psp_check.get("is_lfs_pointer") else "missing_locally",
                 "expected_path": dst_pspnet,
-                "hint": "Chạy với --download khi có mạng hoặc sao chép từ ~/.torchxrayvision/models_data/.",
+                "hint": psp_check.get("hint") or "Chạy 'git lfs pull' hoặc chạy với --download khi có mạng.",
             }
 
     for fname in ("best1.pt", "best2.pt", "best3.pt"):
         p = os.path.join(model_dir, fname)
-        exists = os.path.isfile(p)
-        status["detectors"][fname] = {
-            "ready": exists,
-            "path": p,
-            "size_mb": round(os.path.getsize(p) / (1024 * 1024), 2) if exists else 0.0,
-        }
+        status["detectors"][fname] = check_weight_file(p, min_bytes=MIN_WEIGHT_SIZE_BYTES)
 
     status["all_offline_assets_ready"] = bool(
         status["pspnet"].get("ready") and all(v["ready"] for v in status["detectors"].values())

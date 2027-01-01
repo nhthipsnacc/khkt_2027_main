@@ -442,25 +442,32 @@ def evaluate_predictions(
             matched_gt = [False] * len(gts)
             preds_sorted = sorted(preds, key=lambda x: x[1], reverse=True)
             for pc, _ps, pbox in preds_sorted:
+                # Chọn IoU lớn nhất trong các khung cùng lớp chưa ghép.
                 best_iou, best_g = 0.0, -1
                 for gi, (gc, gbox) in enumerate(gts):
-                    if matched_gt[gi]:
+                    if matched_gt[gi] or gc != pc:
                         continue
                     iou = compute_iou(pbox, gbox)
                     if iou > best_iou:
                         best_iou, best_g = iou, gi
                 if best_iou >= match_iou_thr and best_g >= 0:
-                    gc = gts[best_g][0]
-                    if gc == pc:
-                        ltp += 1
-                        matched_gt[best_g] = True
-                        conf_matrix[gc, pc] += 1
-                    else:
-                        lfp += 1
-                        conf_matrix[gc, pc] += 1
+                    ltp += 1
+                    matched_gt[best_g] = True
+                    if 0 <= pc < num_classes:
+                        conf_matrix[pc, pc] += 1
                 else:
                     lfp += 1
-                    if 0 <= pc < num_classes:
+                    # Ghi nhận nhầm lẫn chéo lớp vào confusion matrix nếu trùng vùng với GT khác lớp
+                    cross_iou, cross_gc = 0.0, -1
+                    for gi, (gc, gbox) in enumerate(gts):
+                        if gc == pc:
+                            continue
+                        iou = compute_iou(pbox, gbox)
+                        if iou > cross_iou:
+                            cross_iou, cross_gc = iou, gc
+                    if cross_iou >= match_iou_thr and 0 <= cross_gc < num_classes and 0 <= pc < num_classes:
+                        conf_matrix[cross_gc, pc] += 1
+                    elif 0 <= pc < num_classes:
                         conf_matrix[num_classes, pc] += 1
 
             for gi, (gc, _gbox) in enumerate(gts):

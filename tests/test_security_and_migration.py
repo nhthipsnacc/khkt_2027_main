@@ -349,18 +349,20 @@ def test_reset_otp_expiry_lockout_preserves_user_and_neutral_forgot_password(sec
 
 def test_auth_token_revoked_on_logout_and_idor_blocked(sec_env):
     app, ids = sec_env
-    # 1. auth_token bị thu hồi sau /logout
+    # 1. Endpoint /api/login_via_token đã bị loại bỏ (A6 -> 404), và auth_token bị thu hồi khi /logout
     with app.test_client() as c1:
         csrf_login = _extract_csrf(c1.get("/").get_data(as_text=True))
         r_tok = c1.post("/api/login_via_token", json={"token": "tok_doc1"}, headers={"X-CSRFToken": csrf_login})
-        assert r_tok.status_code == 200
+        assert r_tok.status_code == 404
 
-        csrf_dash = _extract_csrf(c1.get("/dashboard").get_data(as_text=True))
+        csrf_dash = _login(c1, "secret_doc_handle")
         c1.post("/logout", data={"csrf_token": csrf_dash})
 
-        csrf_after = _extract_csrf(c1.get("/").get_data(as_text=True))
-        r_tok_after = c1.post("/api/login_via_token", json={"token": "tok_doc1"}, headers={"X-CSRFToken": csrf_after})
-        assert r_tok_after.status_code == 401
+    with app.app_context():
+        u1 = db.session.get(User, ids["d1_id"])
+        assert u1 is not None
+        assert u1.auth_token is None
+        assert u1.auth_token_expires_at is None
 
     # 2. IDOR: Doctor 2 không thể xem job của Doctor 1 hoặc gắn feedback vào finding_id của Doctor 1
     job_id = JOB_MANAGER.submit(lambda cb: {"ok": True}, doctor_id=ids["d1_id"])

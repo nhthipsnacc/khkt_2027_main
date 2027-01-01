@@ -36,27 +36,6 @@ def register_auth_routes(app, mail):
     def get_wards(province_name):
         return jsonify(ADDRESS_DATA.get(province_name, []))
 
-    @app.route("/api/login_via_token", methods=["POST"])
-    def login_via_token():
-        data = request.get_json(silent=True) or {}
-        token = (data.get("token") or "").strip()
-        if not token:
-            return jsonify({"success": False, "message": "Không có token"}), 401
-        user = User.query.filter_by(auth_token=token).first()
-        if (
-            not user
-            or not user.is_verified
-            or not user.auth_token_expires_at
-            or datetime.now() > user.auth_token_expires_at
-        ):
-            if user and user.auth_token_expires_at and datetime.now() > user.auth_token_expires_at:
-                user.auth_token = None
-                user.auth_token_expires_at = None
-                db.session.commit()
-            return jsonify({"success": False, "message": "Token không hợp lệ hoặc đã hết hạn"}), 401
-        login_user(user, remember=False)
-        return jsonify({"success": True})
-
     @app.route("/", methods=["GET", "POST"])
     def login():
         if current_user.is_authenticated:
@@ -140,6 +119,12 @@ def register_auth_routes(app, mail):
             username = (request.form.get("username") or "").strip()
             password = request.form.get("password") or ""
             confirm_password = request.form.get("confirm_password")
+            if not username:
+                flash("Tên đăng nhập không được để trống!", "error")
+                return render_template("register.html", offline_demo_auth=_is_offline_demo_enabled())
+            if len(password.strip()) < 6:
+                flash("Mật khẩu phải có ít nhất 6 ký tự!", "error")
+                return render_template("register.html", offline_demo_auth=_is_offline_demo_enabled())
             if confirm_password is not None and password != confirm_password:
                 flash("Mật khẩu nhập lại không khớp!", "error")
                 return render_template("register.html", offline_demo_auth=_is_offline_demo_enabled())
@@ -373,7 +358,7 @@ def register_auth_routes(app, mail):
         if request.method == "POST":
             password = request.form.get("password") or ""
             confirm = request.form.get("confirm_password") or ""
-            if len(password) < 6:
+            if len(password.strip()) < 6:
                 flash("Mật khẩu mới phải có ít nhất 6 ký tự.", "error")
             elif password != confirm:
                 flash("Mật khẩu không khớp.", "error")

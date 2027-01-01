@@ -203,31 +203,32 @@ def main():
     print(f"[Download] Hoàn tất tải {ok_count}/{len(all_selected)} ảnh vào {args.out_dir}")
 
     # Chọn 6 ca tiêu biểu cho Chế độ Demo 1-Click Offline (data/demo_cases)
+    # Schema ẩn danh khớp routes/diagnosis.py (chỉ lưu age, gender, symptom_chips, symptoms — KHÔNG lưu name/dob/address giả)
     os.makedirs(args.demo_dir, exist_ok=True)
     demo_specs = [
         ("case_01_pneumothorax", "Ca khẩn cấp — Tràn khí màng phổi", 7,
-         "Nguyễn Văn Hùng", "15/04/1988", "Nam", "Phường Ba Đình, Thành phố Hà Nội",
+         38, "Nam",
          ["sudden_chest_pain", "dyspnea"], "Đau nhói ngực phải đột ngột kèm khó thở tăng dần 2 giờ nay."),
         ("case_02_cardiomegaly", "Ca tim mạch — Bóng tim to (Đo CTR tự động)", 1,
-         "Trần Thị Mai", "22/09/1956", "Nữ", "Phường Hoàn Kiếm, Thành phố Hà Nội",
+         70, "Nữ",
          ["dyspnea", "hypertension"], "Tiền sử tăng huyết áp 10 năm, khó thở khi gắng sức, phù nhẹ 2 chi dưới."),
         ("case_03_nodule", "Ca tầm soát ung thư — Nốt / Khối u phổi", 4,
-         "Lê Minh Đức", "03/11/1962", "Nam", "Phường Bạch Mai, Thành phố Hà Nội",
+         64, "Nam",
          ["chronic_cough", "weight_loss", "smoking"], "Ho khan kéo dài 1 tháng, sụt 4kg, hút thuốc lá 25 năm."),
         ("case_04_effusion", "Ca tràn dịch — Tràn dịch màng phổi", 5,
-         "Phạm Thị Lan", "10/06/1971", "Nữ", "Phường Đống Đa, Thành phố Hà Nội",
+         55, "Nữ",
          ["dyspnea", "fever"], "Sốt nhẹ về chiều, nặng tức ngực và khó thở khi nằm."),
         ("case_05_multilesion", "Ca phức tạp — Đa tổn thương phối hợp", None,
-         "Hoàng Văn Sơn", "18/02/1954", "Nam", "Phường Vĩnh Tuy, Thành phố Hà Nội",
+         72, "Nam",
          ["chronic_cough", "dyspnea", "hypertension"], "Bệnh phổi mạn tính, khó thở kéo dài, tái khám định kỳ."),
         ("case_06_normal", "Ca bình thường — Sàng lọc âm tính (No Finding)", -1,
-         "Đỗ Thị Ngọc Anh", "28/07/1995", "Nữ", "Phường Cửa Nam, Thành phố Hà Nội",
+         31, "Nữ",
          [], "Khám sức khỏe định kỳ hàng năm, không có triệu chứng hô hấp."),
     ]
 
     demo_manifest = []
     used_demo_stems = set()
-    for case_id, title, target_cls, pname, dob, gender, addr, chips, symp in demo_specs:
+    for case_id, title, target_cls, age, gender, chips, symp in demo_specs:
         chosen = None
         if target_cls == -1:
             for s in selected_normal:
@@ -273,10 +274,8 @@ def main():
                 "source_vindr_id": chosen,
                 "ground_truth_classes": gt_classes if gt_classes else ["No finding"],
                 "patient": {
-                    "name": pname,
-                    "dob": dob,
+                    "age": age,
                     "gender": gender,
-                    "address": addr,
                     "symptom_chips": chips,
                     "symptoms": symp,
                 },

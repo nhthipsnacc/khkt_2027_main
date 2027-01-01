@@ -12,9 +12,12 @@ import torch
 
 try:
     from ultralytics import YOLO, RTDETR
+    from ultralytics.cfg import DEFAULT_CFG_DICT as _ULTRALYTICS_CFG_DICT
+    _ULTRALYTICS_HAS_QUANTIZE = "quantize" in _ULTRALYTICS_CFG_DICT
 except ImportError:
     YOLO = None
     RTDETR = None
+    _ULTRALYTICS_HAS_QUANTIZE = False
 
 from core.config_loader import BASE_DIR, load_config, load_registry
 from core.ensemble import RawDetection
@@ -66,11 +69,8 @@ def _cleanup_cuda():
 
 class HybridInferenceEngine:
     """
-    Engine suy luận tối ưu đặc thù cho NVIDIA RTX A1000 Laptop 4GB VRAM + 16GB RAM:
-    - Giữ trọng số 3 mô hình trên RAM hệ thống (~500MB), không giữ cả 3 trên VRAM cùng lúc.
-    - Chạy tuần tự từng mô hình trên GPU ở FP16 (half=True) + torch.inference_mode() ở ĐÚNG imgsz=1024.
-    - Hỗ trợ Fast Mode (YOLOv8m) và Deep Hybrid Ensemble Mode (RT-DETR-L + YOLOv8m + YOLO11m).
-    - Khóa bằng threading.Lock để GPU chỉ xử lý 1 tác vụ tại 1 thời điểm (chống OOM).
+    Chạy tuần tự các detector. Với gpu_resident_fp16, giữ trọng số trên GPU
+    giữa các lượt suy luận khi có CUDA. sequential_swap chuyển về CPU sau mỗi model.
     """
 
     def __init__(self):
@@ -106,7 +106,7 @@ class HybridInferenceEngine:
         }
 
     def load_models(self, force_reload: bool = False) -> bool:
-        """Nạp cả 3 model vào RAM (CPU) để sẵn sàng swap sang GPU không cần đọc ổ cứng lại."""
+        """Nạp trọng số theo cấu hình bộ nhớ."""
         with self._lock:
             if self._initialized and not force_reload:
                 return self.is_ready
@@ -133,17 +133,27 @@ class HybridInferenceEngine:
                         model = RTDETR(abs_path)
                     else:
                         model = YOLO(abs_path)
-                    # Giữ model trên CPU RAM trước khi chạy để tiết kiệm VRAM 4GB
                     if hasattr(model, "model") and model.model is not None:
-                        model.model.to("cpu")
+                        if self.use_cuda and self.vram_strategy in ("gpu_resident_fp16", "no_swap"):
+                            model.model.to(self.device_str)
+                            if self.use_fp16:
+                                model.model.half()
+                            model.model.eval()
+                            loc_label = f"{self.device_str} {'FP16' if self.use_fp16 else 'FP32'} (locked)"
+                        else:
+                            model.model.to("cpu")
+                            loc_label = "RAM (CPU)"
+                    else:
+                        loc_label = "RAM"
                     self._models_ram[m_key] = model
                     self._model_meta[m_key] = meta
-                    print(f"[Engine] Đã nạp {meta.get('display_name', m_key)} ({wrapper_name}) vào RAM.")
+                    print(f"[Engine] Đã nạp {meta.get('display_name', m_key)} ({wrapper_name}) vào {loc_label}.")
                 except Exception as e:
                     print(f"[Engine] Lỗi nạp model {m_key}: {e}")
 
             self._initialized = True
-            _cleanup_cuda()
+            if self.vram_strategy not in ("gpu_resident_fp16", "no_swap"):
+                _cleanup_cuda()
             return self.is_ready
 
     def get_model_for_xai(self, model_key: str) -> Tuple[Any, Dict]:
@@ -167,14 +177,18 @@ class HybridInferenceEngine:
         family = meta.get("family", "cnn")
 
         def _run_once(img_arr: np.ndarray, flipped: bool = False) -> List[RawDetection]:
-            res_list = model.predict(
-                source=img_arr,
-                imgsz=imgsz,
-                conf=conf_thr,
-                device=self.device_str,
-                half=self.use_fp16,
-                verbose=False,
-            )
+            predict_kwargs: Dict[str, Any] = {
+                "source": img_arr,
+                "imgsz": imgsz,
+                "conf": conf_thr,
+                "device": self.device_str,
+                "verbose": False,
+            }
+            if _ULTRALYTICS_HAS_QUANTIZE:
+                predict_kwargs["quantize"] = 16 if self.use_fp16 else None
+            else:
+                predict_kwargs["half"] = self.use_fp16
+            res_list = model.predict(**predict_kwargs)
             if not res_list:
                 return []
             res = res_list[0]
@@ -266,6 +280,15 @@ class HybridInferenceEngine:
                     else:
                         img_for_model = preprocessed.model_input_bgr
 
+                    # Đảm bảo detector luôn ở đúng cuda:0 FP16 khi chạy chế độ gpu_resident_fp16 (ngay cả sau XAI)
+                    if self.use_cuda and self.vram_strategy in ("gpu_resident_fp16", "no_swap") and hasattr(model, "model") and model.model is not None:
+                        first_param = next(model.model.parameters(), None)
+                        if first_param is not None:
+                            if first_param.device.type != "cuda":
+                                model.model.to(self.device_str)
+                            if self.use_fp16 and first_param.dtype != torch.float16:
+                                model.model.half()
+
                     try:
                         dets = self._predict_single_model_on_bgr(
                             model=model,
@@ -284,15 +307,14 @@ class HybridInferenceEngine:
                             cur_res = torch.cuda.max_memory_reserved(0) / (1024 * 1024)
                             peak_vram_mb = max(peak_vram_mb, cur_peak)
                             peak_reserved_mb = max(peak_reserved_mb, cur_res)
-                            # Chuyển model về CPU RAM ngay nếu chiến lược là sequential_swap (bảo vệ 4GB VRAM)
-                            if self.vram_strategy == "sequential_swap" and hasattr(model, "model") and model.model is not None:
+                            # Chỉ swap về CPU nếu người dùng/benchmark bật tường minh sequential_swap
+                            if self.vram_strategy not in ("gpu_resident_fp16", "no_swap") and hasattr(model, "model") and model.model is not None:
                                 model.model.to("cpu")
-                                # Đưa về fp32 trên CPU để tương thích khi reload sang CUDA lần sau
                                 if self.use_fp16:
                                     model.model.float()
                                 torch.cuda.empty_cache()
 
-            if self.vram_strategy == "sequential_swap":
+            if self.vram_strategy not in ("gpu_resident_fp16", "no_swap"):
                 _cleanup_cuda()
 
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)

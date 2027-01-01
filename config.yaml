@@ -13,7 +13,7 @@ hardware:
   # Tối ưu cho NVIDIA RTX A1000 Laptop 4GB VRAM + 16GB RAM
   prefer_cuda: true
   use_fp16: true
-  # Chiến lược VRAM: "auto" (giữ GPU nếu peak < max_vram_mb, ngược lại swap RAM<->VRAM)
+  # Tùy chọn gpu_resident_fp16 khi đủ VRAM. Giữ sequential_swap cho máy hạn chế bộ nhớ.
   vram_strategy: "sequential_swap"
   max_vram_mb: 3000
   xai_on_demand: true

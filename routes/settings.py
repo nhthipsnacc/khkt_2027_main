@@ -60,8 +60,16 @@ def register_settings_routes(app):
 
             elif action == "update_ai":
                 conf_pct = request.form.get("ai_confidence")
-                if conf_pct is not None:
-                    user_settings.ai_confidence = max(0.05, min(0.95, int(conf_pct) / 100.0))
+                if conf_pct is not None and str(conf_pct).strip() != "":
+                    try:
+                        conf_int = int(conf_pct)
+                    except (ValueError, TypeError):
+                        flash("Ngưỡng độ tin cậy không hợp lệ (cần số nguyên từ 5 đến 95).", "error")
+                        return redirect(url_for("settings", active_tab="ai"))
+                    if conf_int < 5 or conf_int > 95:
+                        flash("Ngưỡng độ tin cậy phải nằm trong khoảng 5% đến 95%.", "error")
+                        return redirect(url_for("settings", active_tab="ai"))
+                    user_settings.ai_confidence = conf_int / 100.0
                 user_settings.ai_deep_analysis = bool(request.form.get("ai_deep_analysis"))
                 user_settings.auto_analysis = bool(request.form.get("auto_analysis"))
                 # Khóa cứng use_tta=False để không lật ngang giải phẫu phim X-quang ngực (P3-03)
@@ -75,7 +83,7 @@ def register_settings_routes(app):
                 new = request.form.get("new_password")
                 if not curr or not new:
                     flash("Thiếu thông tin!", "warning")
-                elif len(new) < 6:
+                elif len(new.strip()) < 6:
                     flash("Mật khẩu mới phải có ít nhất 6 ký tự!", "warning")
                 elif check_password_hash(current_user.password, curr):
                     current_user.password = generate_password_hash(new)
