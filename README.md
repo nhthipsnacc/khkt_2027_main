@@ -4,6 +4,8 @@ AI Medical là nguyên mẫu hỗ trợ đọc ảnh X-quang ngực. Hệ thốn
 
 > Dùng cho nghiên cứu và trình diễn. Điểm trên khung không phải xác suất mắc bệnh. Phân tầng ưu tiên dựa trên quy tắc định sẵn. Chưa có bằng chứng ở đây để dùng hệ thống thay cho kết luận của bác sĩ.
 
+[Tra cứu chức năng theo tệp](tai_lieu/ban_do_ma.md) · [Hỏi đáp từ cơ bản đến chuyên môn](tai_lieu/hoi_dap.md)
+
 ## Kiểm thử bổ sung ngày 01/01/2027
 
 Các số dưới đây đến từ **bản thử nghiệm riêng** phát triển từ `ccd4324`. Bản này dùng thuật toán ghép khung Fixed C2 và ngưỡng riêng. Kho chính giữ thuật toán ghép cũ. Không dùng bảng này để công bố hiệu năng mặc định của ứng dụng hoặc thay thế kết quả đã nộp.
@@ -20,25 +22,25 @@ Trên 97 ảnh nội bộ có 412 khung tham chiếu, mỗi dự đoán chỉ đ
 | **Ensemble Fixed C2** | **232** | **114** | **180** | **67,05%** | **56,31%** | **61,21%** | **62,65%** |
 | H2-DETR-X 1024, CLAHE + Letterbox | 232 | 160 | 180 | 59,18% | 56,31% | 57,71% | 66,36% |
 
-![F1 của năm cấu hình trên cùng 97 ảnh](docs/benchmark-2027-01-01/detection.png)
+![F1 của năm cấu hình trên cùng 97 ảnh](tai_lieu/kiem_chung_2027_01_01/detection.png)
 
-So với RT-DETR-L, Ensemble có **ít hơn 213 khung báo sai nhưng bỏ sót thêm 16 khung**. Số ảnh bình thường có cảnh báo lại tăng từ 10/19 lên 11/19. Một ảnh có thể chứa nhiều khung sai. H2-DETR-X là đối chứng ngoài ứng dụng, có mAP@50 cao hơn nhưng nhiều hơn 46 khung sai ở cùng mức recall quan sát được. [Bảng số đếm và chỉ số](docs/benchmark-2027-01-01/detection.csv)
+So với RT-DETR-L, Ensemble có **ít hơn 213 khung báo sai nhưng bỏ sót thêm 16 khung**. Số ảnh bình thường có cảnh báo lại tăng từ 10/19 lên 11/19. Một ảnh có thể chứa nhiều khung sai. H2-DETR-X là đối chứng ngoài ứng dụng, có mAP@50 cao hơn nhưng nhiều hơn 46 khung sai ở cùng mức recall quan sát được. [Bảng số đếm và chỉ số](tai_lieu/kiem_chung_2027_01_01/detection.csv)
 
 ### Tác động của tăng tương phản cục bộ
 
-![So sánh F1 khi tắt và bật CLAHE](docs/benchmark-2027-01-01/clahe.png)
+![So sánh F1 khi tắt và bật CLAHE](tai_lieu/kiem_chung_2027_01_01/clahe.png)
 
-Khi giữ cùng cách đổi kích thước và cùng Ensemble Fixed C2, bật CLAHE làm F1 trên tập nội bộ tăng **6,95 điểm phần trăm**. Trên Montgomery, AUROC cấp ảnh tăng từ 0,9159 lên 0,9485 nhưng số ảnh bình thường có cảnh báo tăng từ 10/80 lên 11/80. AUROC đo khả năng phân biệt hai nhóm ảnh qua nhiều ngưỡng, không đo độ chính xác của chín lớp. [Dữ liệu đối chứng](docs/benchmark-2027-01-01/clahe.csv)
+Khi giữ cùng cách đổi kích thước và cùng Ensemble Fixed C2, bật CLAHE làm F1 trên tập nội bộ tăng **6,95 điểm phần trăm**. Trên Montgomery, AUROC cấp ảnh tăng từ 0,9159 lên 0,9485 nhưng số ảnh bình thường có cảnh báo tăng từ 10/80 lên 11/80. AUROC đo khả năng phân biệt hai nhóm ảnh qua nhiều ngưỡng, không đo độ chính xác của chín lớp. [Dữ liệu đối chứng](tai_lieu/kiem_chung_2027_01_01/clahe.csv)
 
 ### Thời gian suy luận trên RTX A1000 Laptop 4 GB
 
-![Độ trễ suy luận khi thay đổi cách lưu mô hình](docs/benchmark-2027-01-01/gpu.png)
+![Độ trễ suy luận khi thay đổi cách lưu mô hình](tai_lieu/kiem_chung_2027_01_01/gpu.png)
 
-Giữ ba mô hình trên GPU giảm thời gian trung bình từ **228,5 xuống 121,8 ms/ảnh** (giảm 46,7%). VRAM đỉnh theo NVML tăng từ 1.366,6 lên 1.498,6 MB. Mỗi chế độ chạy hai lượt khởi động và tám lượt đo trên ảnh đã tiền xử lý. [Số liệu tổng hợp theo chế độ, batch size 1](docs/benchmark-2027-01-01/gpu.csv)
+Giữ ba mô hình trên GPU giảm thời gian trung bình từ **228,5 xuống 121,8 ms/ảnh** (giảm 46,7%). VRAM đỉnh theo NVML tăng từ 1.366,6 lên 1.498,6 MB. Mỗi chế độ chạy hai lượt khởi động và tám lượt đo trên ảnh đã tiền xử lý. [Số liệu tổng hợp theo chế độ, batch size 1](tai_lieu/kiem_chung_2027_01_01/gpu.csv)
 
 Trong `config.yaml`, đặt `hardware.vram_strategy` thành `gpu_resident_fp16` nếu máy có CUDA và đủ VRAM, bật `use_fp16` rồi khởi động lại. Mặc định `sequential_swap` chuyển từng mô hình về CPU sau khi chạy. Để tránh hiểu nhầm, thời gian trên chỉ tính bước suy luận của ba bộ phát hiện.
 
-[Phương pháp, giới hạn và cách kiểm tra lại số liệu](docs/benchmark-2027-01-01/README.md)
+[Phương pháp, giới hạn và cách kiểm tra lại số liệu](tai_lieu/kiem_chung_2027_01_01/README.md)
 
 ## Phạm vi phát hiện và nguồn dữ liệu
 
@@ -71,10 +73,10 @@ Dấu **—** nghĩa là phiên bản hiện tại không có lớp đầu ra t�
 
 | Bộ dữ liệu | Vai trò trong dự án | Nguồn và minh chứng |
 | --- | --- | --- |
-| VinBigData Chest X-ray Abnormalities Detection | Nguồn gốc của danh mục 14 nhãn ở trên. Báo cáo nội bộ dùng 194 ảnh từ tập phát triển VinDr sau khi loại các ca demo theo báo cáo. | [Dữ liệu và nhãn trên Kaggle](https://www.kaggle.com/competitions/vinbigdata-chest-xray-abnormalities-detection/data) · [Báo cáo tập phát triển](data/evaluation/evaluation_report.json) · [Danh mục ca mẫu](data/demo_cases/manifest.json) |
-| VinDr-CXR v1.0.0 | Bản phát hành có 15.000 ảnh huấn luyện và 3.000 ảnh test. Kho có script chuẩn bị tập test, chưa kèm báo cáo đánh giá đầy đủ trên 3.000 ảnh. Tệp gốc cần quyền truy cập và thỏa thuận sử dụng dữ liệu của PhysioNet. | [Bộ dữ liệu trên PhysioNet](https://physionet.org/content/vindr-cxr/1.0.0/) · [Bài báo mô tả dữ liệu](https://www.nature.com/articles/s41597-022-01498-w) · [Script chuẩn bị](scripts/prepare_splits.py) |
-| Montgomery County CXR Set | Báo cáo đánh giá ngoài dùng 138 ảnh PA cho sàng lọc cấp ảnh và đối chiếu phân vùng với mặt nạ phổi. | [Ảnh và mặt nạ phổi từ NLM](https://www.lhncbc.nlm.nih.gov/CHRB/CHRB-resources.html) · [Báo cáo đánh giá ngoài](data/evaluation/external_validation_report.json) · [Báo cáo phân vùng](data/evaluation/anatomy_report.json) |
-| NIH ChestX-ray14 | Báo cáo ghi nhận metadata `BBox_List_2017.csv` và trạng thái thiếu ảnh. Chưa có kết quả đánh giá định vị trên bộ này. | [Kho dữ liệu NIH Clinical Center](https://nihcc.app.box.com/v/ChestXray-NIHCC) · [Báo cáo ghi trạng thái](data/evaluation/external_validation_report.json) |
+| VinBigData Chest X-ray Abnormalities Detection | Nguồn gốc của danh mục 14 nhãn ở trên. Báo cáo nội bộ dùng 194 ảnh từ tập phát triển VinDr sau khi loại các ca demo theo báo cáo. | [Dữ liệu và nhãn trên Kaggle](https://www.kaggle.com/competitions/vinbigdata-chest-xray-abnormalities-detection/data) · [Báo cáo tập phát triển](du_lieu/danh_gia/evaluation_report.json) · [Danh mục ca mẫu](du_lieu/ca_mau/manifest.json) |
+| VinDr-CXR v1.0.0 | Bản phát hành có 15.000 ảnh huấn luyện và 3.000 ảnh test. Kho có script chuẩn bị tập test, chưa kèm báo cáo đánh giá đầy đủ trên 3.000 ảnh. Tệp gốc cần quyền truy cập và thỏa thuận sử dụng dữ liệu của PhysioNet. | [Bộ dữ liệu trên PhysioNet](https://physionet.org/content/vindr-cxr/1.0.0/) · [Bài báo mô tả dữ liệu](https://www.nature.com/articles/s41597-022-01498-w) · [Script chuẩn bị](cong_cu/prepare_splits.py) |
+| Montgomery County CXR Set | Báo cáo đánh giá ngoài dùng 138 ảnh PA cho sàng lọc cấp ảnh và đối chiếu phân vùng với mặt nạ phổi. | [Ảnh và mặt nạ phổi từ NLM](https://www.lhncbc.nlm.nih.gov/CHRB/CHRB-resources.html) · [Báo cáo đánh giá ngoài](du_lieu/danh_gia/external_validation_report.json) · [Báo cáo phân vùng](du_lieu/danh_gia/anatomy_report.json) |
+| NIH ChestX-ray14 | Báo cáo ghi nhận metadata `BBox_List_2017.csv` và trạng thái thiếu ảnh. Chưa có kết quả đánh giá định vị trên bộ này. | [Kho dữ liệu NIH Clinical Center](https://nihcc.app.box.com/v/ChestXray-NIHCC) · [Báo cáo ghi trạng thái](du_lieu/danh_gia/external_validation_report.json) |
 
 Liên kết nguồn xác nhận nguồn phát hành và mô tả bộ dữ liệu. Để kiểm tra lại mỗi phép đo cần danh sách ảnh, nhãn và đầu ra dự đoán tương ứng.
 
@@ -84,9 +86,9 @@ Liên kết nguồn xác nhận nguồn phát hành và mô tả bộ dữ liệ
 2. **Định vị.** Chế độ nhanh dùng YOLOv8m. Chế độ kết hợp chạy RT-DETR-L, YOLOv8m và YOLO11m. Thuật toán Weighted Boxes Fusion (WBF) ghép các khung chồng lấp cùng lớp theo trọng số.
 3. **Giải thích.** Người xem có thể so sánh các bản đồ nhiệt và khung dự đoán. PSPNet phân vùng cấu trúc giải phẫu để ước lượng CTR. Bản đồ nhiệt không chứng minh vị trí bệnh.
 4. **Xử lý DICOM, kiểm soát truy cập và demo cục bộ**
-   - [Mã xử lý DICOM](core/dicom_security.py) xóa các thẻ định danh trong danh sách cấu hình và thẻ riêng khi lưu tệp. Phần này không xác minh chữ định danh đã ghi trên điểm ảnh.
+   - [Mã xử lý DICOM](xu_ly/dicom_security.py) xóa các thẻ định danh trong danh sách cấu hình và thẻ riêng khi lưu tệp. Phần này không xác minh chữ định danh đã ghi trên điểm ảnh.
    - **DICOM Window Center / Window Width (WW/WL) 12/16-bit thực** qua `/api/result/<id>/dicom_window` trên Medical Viewer HTML5 Canvas (kèm preset Mặc định / Phổi / Trung thất và tách biệt rõ chế độ 8-bit Display Filter cho PNG/JPG).
-   - Ảnh tải lên được lưu trong `storage/`. Route đọc ảnh kiểm tra phiên đăng nhập và quyền truy cập. Ứng dụng có kiểm tra định dạng tệp và bảo vệ CSRF.
+   - Ảnh tải lên được lưu trong `luu_tru/`. Route đọc ảnh kiểm tra phiên đăng nhập và quyền truy cập. Ứng dụng có kiểm tra định dạng tệp và bảo vệ CSRF.
 
 ---
 
@@ -97,7 +99,7 @@ KHKT_2027-main/
 ├── app.py                        # Entry point Flask (CSRFProtect, DB migration, tắt reloader chống trùng VRAM)
 ├── config.yaml                   # Cấu hình trung tâm: offline_demo_auth=false, 4GB VRAM, ngưỡng CTR PA/AP, 9 lớp bệnh
 ├── models.py                     # SQLAlchemy ORM: User, UserSettings, Patient (UniqueConstraint doctor+id), Visit, DiagnosisResult, Finding, DoctorFeedback
-├── core/
+├── xu_ly/
 │   ├── dicom_security.py         # Xóa PHI/Private Tags DICOM, xác thực upload magic bytes, DICOM 12/16-bit WW/WL VOI LUT
 │   ├── preprocess.py             # Đọc DICOM/PNG/JPG, VOI LUT + MONOCHROME1, CLAHE, un-letterbox, Input QC
 │   ├── inference.py              # Engine RTX A1000 4GB (FP16, sequential_swap hoặc gpu_resident_fp16)
@@ -107,22 +109,24 @@ KHKT_2027-main/
 │   ├── clinical.py               # Multimodal Triage (heuristic), Giải thích tiếng Việt, Longitudinal Comparison chuẩn hóa
 │   ├── pipeline.py               # Điều phối End-to-End & Async On-Demand XAI + Active Learning ZIP (ảnh non-CLAHE)
 │   └── demo_cases.py             # 6 ca Demo Hội trường 1-Click Offline (gồm sample_cardiomegaly_PA.dcm đã xử lý thẻ định danh)
-├── routes/                       # auth.py, diagnosis.py, patients.py, settings.py, analytics.py, helpers.py
-├── scripts/                      # prepare_splits.py, train_clean.py, evaluate.py, evaluate_xai.py, evaluate_anatomy.py, evaluate_external.py, benchmark_hardware.py, prefetch_assets.py
-├── storage/                      # Thư mục lưu trữ riêng tư ngoài static/ (uploads/, results/, xai/) — chỉ truy cập qua /media/
-├── tests/                        # Bộ kiểm thử tự động pytest (bao phủ dữ liệu, ensemble, XAI, giải phẫu, bảo mật & migration)
-├── docs/                         # Tài liệu dự án và các bảng kiểm thử
-├── data/evaluation/              # 5 báo cáo JSON tổng hợp
-├── model/                        # best1.pt (RT-DETR-L), best2.pt (YOLOv8m), best3.pt (YOLO11m), pspnet_chestxray_best_model_4.pth, registry.yaml
-├── static/js/medical_viewer.js   # Trình xem phim X-quang HTML5 Canvas Offline (DICOM 12/16-bit WW/WL + Per-Model XAI Switcher)
-└── templates/                    # Giao diện HTML
+├── dieu_huong/                       # auth.py, diagnosis.py, patients.py, settings.py, analytics.py, helpers.py
+├── cong_cu/                      # prepare_splits.py, train_clean.py, evaluate.py, evaluate_xai.py, evaluate_anatomy.py, evaluate_external.py, benchmark_hardware.py, prefetch_assets.py
+├── luu_tru/                      # Thư mục lưu trữ riêng tư ngoài tai_nguyen/ (tai_len/, ket_qua/, giai_thich/) — chỉ truy cập qua /media/
+├── kiem_thu/                        # Bộ kiểm thử tự động pytest (bao phủ dữ liệu, ensemble, XAI, giải phẫu, bảo mật & migration)
+├── tai_lieu/                         # Tài liệu dự án và các bảng kiểm thử
+├── du_lieu/danh_gia/              # 5 báo cáo JSON tổng hợp
+├── mo_hinh/                        # best1.pt (RT-DETR-L), best2.pt (YOLOv8m), best3.pt (YOLO11m), pspnet_chestxray_best_model_4.pth, registry.yaml
+├── tai_nguyen/tuong_tac/medical_viewer.js   # Trình xem phim X-quang HTML5 Canvas Offline (DICOM 12/16-bit WW/WL + Per-Model XAI Switcher)
+└── giao_dien/                    # Giao diện HTML
 ```
 
 ---
 
 ## 3. Hướng dẫn cài đặt, khởi chạy & chế độ Demo Hội trường
 
-Khi chạy cục bộ, ứng dụng tạo khóa ký phiên riêng trong `instance/` nếu chưa đặt biến môi trường `SECRET_KEY`. Dùng khóa riêng cho mỗi môi trường và giữ khóa ngoài Git. Chế độ vào nhanh hội trường chỉ nhận yêu cầu từ máy cục bộ.
+Khi chạy cục bộ, ứng dụng tạo khóa ký phiên riêng trong `noi_bo/` nếu chưa đặt biến môi trường `SECRET_KEY`. Dùng khóa riêng cho mỗi môi trường và giữ khóa ngoài Git. Chế độ vào nhanh hội trường chỉ nhận yêu cầu từ máy cục bộ.
+
+**Nếu nâng cấp từ bản cũ trên máy khác**, dừng máy chủ và sao lưu tệp riêng trước. Git chỉ đổi tên các tệp được theo dõi. Đổi `instance` thành `noi_bo` để tiếp tục dùng đúng cơ sở dữ liệu và khóa phiên. Đổi `storage` thành `luu_tru` cùng các thư mục con `uploads` → `tai_len`, `results` → `ket_qua`, `xai` → `giai_thich`. Chuyển các biểu trưng cũ từ `static/logos` sang `tai_nguyen/bieu_trung`. Không ghi đè thư mục đã có dữ liệu. Các URL /static và /media vẫn giữ nguyên tiền tố.
 
 ### 3.1. Khởi chạy tiêu chuẩn (Mặc định: `offline_demo_auth: false`)
 Trong `config.yaml`, tùy chọn `app.offline_demo_auth` mặc định là **`false`** nhằm tắt đăng nhập không mật khẩu (`/demo_login`) trong vận hành thường nhật:
@@ -143,7 +147,7 @@ git lfs pull
 python -m venv .venv
 .\.venv\Scripts\pip.exe install torch torchvision --index-url https://download.pytorch.org/whl/cu126
 .\.venv\Scripts\pip.exe install -r requirements.txt
-.\.venv\Scripts\python.exe scripts/prefetch_assets.py
+.\.venv\Scripts\python.exe cong_cu/prefetch_assets.py
 ```
 
 Lệnh kiểm tra tài nguyên phát hiện tệp thiếu, tệp quá nhỏ và tệp con trỏ Git LFS. Cần chạy thử trên máy demo để biết mô hình có nạp được hay không.
@@ -153,25 +157,25 @@ Lệnh kiểm tra tài nguyên phát hiện tệp thiếu, tệp quá nhỏ và 
 Các lệnh đánh giá cần ảnh và nhãn tương ứng. Chúng không tái tạo bản thử nghiệm Fixed C2. Bản cập nhật bỏ đường dẫn đăng nhập bằng token, kiểm tra quyền ở trang quản trị, kiểm tra dữ liệu phản hồi và dùng tuổi trong kịch bản tạo ca mẫu.
 ```powershell
 # 1. Kiểm tra nhanh các thay đổi cho demo
-$env:SKIP_MODEL_LOAD='1'; .\.venv\Scripts\python.exe -m pytest -q tests/test_demo_checks.py tests/test_security_and_migration.py::test_auth_token_revoked_on_logout_and_idor_blocked
+$env:SKIP_MODEL_LOAD='1'; .\.venv\Scripts\python.exe -m pytest -q kiem_thu/test_demo_checks.py kiem_thu/test_security_and_migration.py::test_auth_token_revoked_on_logout_and_idor_blocked
 
 # 2. Chuẩn bị tập ảnh (gộp GT đa bác sĩ 0-overlap, cô lập ca Demo, hỗ trợ PhysioNet Test 3.000 ảnh)
-.\.venv\Scripts\python.exe scripts/prepare_splits.py merge-yolo
+.\.venv\Scripts\python.exe cong_cu/prepare_splits.py merge-yolo
 
 # 3. Đánh giá Ablation 6 bước, OOS Calibration & Kiểm định thống kê (DeLong / Bootstrap / McNemar + Holm)
-.\.venv\Scripts\python.exe scripts/evaluate.py
+.\.venv\Scripts\python.exe cong_cu/evaluate.py
 
 # 4. Đánh giá giải phẫu PSPNet (MontgomerySet 138 ảnh + VinDr CTR consistency)
-.\.venv\Scripts\python.exe scripts/evaluate_anatomy.py
+.\.venv\Scripts\python.exe cong_cu/evaluate_anatomy.py
 
 # 5. Đánh giá ngoài nguồn (MontgomerySet, 138 ảnh)
-.\.venv\Scripts\python.exe scripts/evaluate_external.py
+.\.venv\Scripts\python.exe cong_cu/evaluate_external.py
 
 # 6. Đánh giá định lượng XAI (105 ảnh bất thường, Faithfulness & Weight-Randomization Sanity Check)
-.\.venv\Scripts\python.exe scripts/evaluate_xai.py
+.\.venv\Scripts\python.exe cong_cu/evaluate_xai.py
 
 # 7. Benchmark phần cứng thực tế trên RTX A1000 4GB (12 mẫu đa dạng, Allocated/Reserved/NVML & E2E)
-.\.venv\Scripts\python.exe scripts/benchmark_hardware.py
+.\.venv\Scripts\python.exe cong_cu/benchmark_hardware.py
 ```
 
 ---
@@ -182,11 +186,11 @@ Những tệp dưới đây lưu kết quả của các lần chạy trước. M
 
 | Báo cáo | Cần đọc cùng kết quả |
 |---|---|
-| [Phát hiện và hiệu chỉnh](data/evaluation/evaluation_report.json) | Phân biệt tập hiệu chỉnh và tập đánh giá, điểm xếp hạng và xác suất sau hiệu chỉnh. |
-| [Đánh giá ngoài nguồn](data/evaluation/external_validation_report.json) | Phân biệt ảnh có bất thường liên quan lao với ảnh bình thường trên Montgomery. |
-| [Phân vùng](data/evaluation/anatomy_report.json) | Mặt nạ phổi không phải nhãn xác nhận chẩn đoán tim to. |
-| [Bản đồ giải thích](data/evaluation/xai_report.json) | Phân biệt vùng tham chiếu cùng lớp với hợp tất cả vùng. Bản đồ hiển thị có thể dùng thêm thông tin từ khung. |
-| [Phần cứng](data/evaluation/hardware_benchmark.json) | Tách thời gian suy luận khỏi thời gian toàn quy trình. |
+| [Phát hiện và hiệu chỉnh](du_lieu/danh_gia/evaluation_report.json) | Phân biệt tập hiệu chỉnh và tập đánh giá, điểm xếp hạng và xác suất sau hiệu chỉnh. |
+| [Đánh giá ngoài nguồn](du_lieu/danh_gia/external_validation_report.json) | Phân biệt ảnh có bất thường liên quan lao với ảnh bình thường trên Montgomery. |
+| [Phân vùng](du_lieu/danh_gia/anatomy_report.json) | Mặt nạ phổi không phải nhãn xác nhận chẩn đoán tim to. |
+| [Bản đồ giải thích](du_lieu/danh_gia/xai_report.json) | Phân biệt vùng tham chiếu cùng lớp với hợp tất cả vùng. Bản đồ hiển thị có thể dùng thêm thông tin từ khung. |
+| [Phần cứng](du_lieu/danh_gia/hardware_benchmark.json) | Tách thời gian suy luận khỏi thời gian toàn quy trình. |
 
 ## 5. Bản trình bày cho giám khảo
 
@@ -194,9 +198,9 @@ Dùng ca mẫu và tài khoản hội trường trên máy cục bộ. Phiếu i
 
 Poster và tài liệu trình bày chỉ dùng nội dung kỹ thuật, dữ liệu mẫu và kết quả thực nghiệm. Bỏ tên người thực hiện, trường, đơn vị, chữ ký, dấu hiệu nhận diện, ảnh có mặt người và liên kết hoặc mã QR dẫn ra ngoài. Khi cần cho giám khảo xem mã nguồn hoặc tài liệu Markdown, mở bản sao cục bộ để tránh hiện tên tài khoản, URL và lịch sử commit của GitHub.
 
-- [Tóm tắt dự án](docs/SUMMARY_300W.md)
-- [Nhật ký nghiên cứu](docs/RESEARCH_LOG.md)
-- [Khai báo sử dụng AI](docs/AI_DECLARATION.md)
+- [Tóm tắt dự án](tai_lieu/SUMMARY_300W.md)
+- [Nhật ký nghiên cứu](tai_lieu/RESEARCH_LOG.md)
+- [Khai báo sử dụng AI](tai_lieu/AI_DECLARATION.md)
 
 ## 6. Kịch bản Demo KHKT tại hội trường (3–5 phút, trên máy cục bộ)
 

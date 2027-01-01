@@ -1,9 +1,11 @@
+# Tách hai cột địa danh từ bảng Excel để giao diện có thể tra cứu bằng CSV.
 import pandas as pd
 import os
 
 INPUT_FILE = 'data_phuong_xa.xlsx' 
 OUTPUT_FILE = 'data_phuong_xa.csv' 
 
+# Loại dòng thiếu một trong hai địa danh và chuẩn hóa khoảng trắng trước khi xuất.
 def convert_excel_to_csv():
     if not os.path.exists(INPUT_FILE):
         print(f"Lỗi: Không tìm thấy file '{INPUT_FILE}'")

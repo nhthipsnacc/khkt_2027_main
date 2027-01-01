@@ -1,3 +1,4 @@
+# Lắp ứng dụng Flask, nạp cấu hình, giới hạn quyền truy cập và đăng ký các nhóm URL.
 import os
 import secrets
 from datetime import timedelta
@@ -12,8 +13,8 @@ from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import or_
 from werkzeug.security import generate_password_hash
 
-from core.config_loader import BASE_DIR, load_config
-from core.inference import ENGINE
+from xu_ly.config_loader import BASE_DIR, load_config
+from xu_ly.inference import ENGINE
 from models import (
     DiagnosisResult,
     DoctorFeedback,
@@ -25,23 +26,24 @@ from models import (
     db,
     ensure_schema_upgraded,
 )
-from routes.analytics import register_analytics_routes
-from routes.auth import offline_demo_configured, register_auth_routes
-from routes.diagnosis import register_diagnosis_routes
-from routes.helpers import build_media_url, load_address_data
-from routes.patients import register_patient_routes
-from routes.settings import register_settings_routes
+from dieu_huong.analytics import register_analytics_routes
+from dieu_huong.auth import offline_demo_configured, register_auth_routes
+from dieu_huong.diagnosis import register_diagnosis_routes
+from dieu_huong.helpers import build_media_url, load_address_data
+from dieu_huong.patients import register_patient_routes
+from dieu_huong.settings import register_settings_routes
 
 load_dotenv()
 
 csrf = CSRFProtect()
 
 
+# Lấy khóa ký phiên từ môi trường hoặc tệp riêng. Giữ cùng khóa sau khi khởi động lại.
 def _load_or_create_secret_key() -> str:
     env_key = os.environ.get("SECRET_KEY", "").strip()
     if env_key:
         return env_key
-    instance_dir = os.path.join(BASE_DIR, "instance")
+    instance_dir = os.path.join(BASE_DIR, "noi_bo")
     os.makedirs(instance_dir, exist_ok=True)
     key_file = os.path.join(instance_dir, ".secret_key")
     if os.path.exists(key_file):
@@ -61,45 +63,63 @@ def _load_or_create_secret_key() -> str:
     return new_key
 
 
+# Chỉ cho tài khoản quản trị đã đăng nhập truy cập khu vực này.
 class SecureAdminIndexView(AdminIndexView):
     def is_accessible(self):
         return current_user.is_authenticated and bool(getattr(current_user, "is_admin", False))
 
+    # Chuyển người thiếu quyền về màn hình đăng nhập.
     def inaccessible_callback(self, name, **kwargs):
         return redirect(url_for("login", next=request.url))
 
 
+# Chỉ cho tài khoản quản trị đã đăng nhập truy cập khu vực này.
 class SecureAdminModelView(ModelView):
     def is_accessible(self):
         return current_user.is_authenticated and bool(getattr(current_user, "is_admin", False))
 
+    # Chuyển người thiếu quyền về màn hình đăng nhập.
     def inaccessible_callback(self, name, **kwargs):
         return redirect(url_for("login", next=request.url))
 
 
+# Xử lý trường tài khoản khi quản trị viên chỉnh sửa dữ liệu.
 class UserAdminView(SecureAdminModelView):
     column_list = ("username", "email", "full_name", "workplace", "is_verified", "is_admin")
     form_columns = ("username", "email", "password", "full_name", "workplace", "is_verified", "is_admin")
 
+    # Xử lý trường tài khoản khi quản trị viên chỉnh sửa dữ liệu.
     def on_model_change(self, form, model, is_created):
         if form.password.data and not form.password.data.startswith(("scrypt:", "pbkdf2:")):
             model.password = generate_password_hash(form.password.data)
 
 
+# Tạo ứng dụng với tùy chọn hoãn nạp trọng số để kiểm tra giao diện riêng.
 def create_app(load_models_on_start: bool = True) -> Flask:
     cfg = load_config()
     app_cfg = cfg.get("app", {})
 
-    app = Flask(__name__)
+    # Tên thư mục trên đĩa độc lập với đường dẫn /static mà trình duyệt gọi.
+    app = Flask(
+        __name__, template_folder="giao_dien", static_folder="tai_nguyen",
+        static_url_path="/static", instance_path=os.path.join(BASE_DIR, "noi_bo"),
+    )
+
+    # Chuyển tiền tố logo cũ sang thư mục mới mà không sửa hồ sơ.
+    @app.url_defaults
+    def ten_bieu_trung(endpoint, values):
+        # Tài khoản cũ lưu tiền tố logos/ trong cơ sở dữ liệu.
+        if endpoint == "static" and str(values.get("filename", "")).startswith("logos/"):
+            values["filename"] = "bieu_trung/" + values["filename"][6:]
     app.config["SECRET_KEY"] = _load_or_create_secret_key()
     app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///database.db")
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["MAX_CONTENT_LENGTH"] = int(app_cfg.get("max_upload_mb", 100)) * 1024 * 1024
-    app.config["STORAGE_FOLDER"] = os.path.join(BASE_DIR, "storage")
-    app.config["UPLOAD_FOLDER"] = os.path.join(app.config["STORAGE_FOLDER"], "uploads")
-    app.config["RESULT_FOLDER"] = os.path.join(app.config["STORAGE_FOLDER"], "results")
-    app.config["XAI_FOLDER"] = os.path.join(app.config["STORAGE_FOLDER"], "xai")
-    app.config["LOGO_FOLDER"] = os.path.join(BASE_DIR, "static", "logos")
+    app.config["STORAGE_FOLDER"] = os.path.join(BASE_DIR, "luu_tru")
+    app.config["UPLOAD_FOLDER"] = os.path.join(app.config["STORAGE_FOLDER"], "tai_len")
+    app.config["RESULT_FOLDER"] = os.path.join(app.config["STORAGE_FOLDER"], "ket_qua")
+    app.config["XAI_FOLDER"] = os.path.join(app.config["STORAGE_FOLDER"], "giai_thich")
+    app.config["LOGO_FOLDER"] = os.path.join(BASE_DIR, "tai_nguyen", "bieu_trung")
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=60)
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
@@ -132,6 +152,7 @@ def create_app(load_models_on_start: bool = True) -> Flask:
     login_manager.init_app(app)
     login_manager.login_view = "login"
 
+    # Khôi phục tài khoản từ mã lưu trong phiên.
     @login_manager.user_loader
     def load_user(user_id):
         return db.session.get(User, int(user_id))
@@ -154,10 +175,11 @@ def create_app(load_models_on_start: bool = True) -> Flask:
     register_settings_routes(app)
     register_analytics_routes(app)
 
+    # Kiểm tra người sở hữu qua lần khám trước khi trả nội dung ảnh.
     @app.route("/media/<kind>/<path:filename>")
     @login_required
     def serve_protected_media(kind, filename):
-        """Phục vụ tệp ảnh y khoa trong storage/ có xác thực và kiểm tra quyền sở hữu bác sĩ (chống lộ ảnh công khai & IDOR)."""
+        """Phục vụ tệp ảnh y khoa trong luu_tru/ có xác thực và kiểm tra quyền sở hữu bác sĩ (chống lộ ảnh công khai & IDOR)."""
         folder_map = {
             "uploads": app.config["UPLOAD_FOLDER"],
             "results": app.config["RESULT_FOLDER"],

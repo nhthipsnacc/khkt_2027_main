@@ -1,3 +1,4 @@
+# Cấu hình ứng dụng. Mã lớp ở đây dùng cho chín đầu ra của dự án.
 # Cấu hình trung tâm hệ thống AI Medical (KHKT 2027)
 app:
   host: "127.0.0.1"

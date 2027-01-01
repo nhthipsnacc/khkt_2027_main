@@ -3,6 +3,7 @@ chcp 65001 >nul
 echo ============================================================
 echo   AI MEDICAL v2.0 - HYBRID CXR + XAI (RTX A1000 4GB READY)
 echo ============================================================
+rem Chuyen ve thu muc chua app.py de doc dung moi truong va cau hinh.
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
     echo [LOI] Khong tim thay moi truong .venv!

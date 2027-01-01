@@ -10,7 +10,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
-/instance/
+/noi_bo/
 *.db
 *.db-journal
 *.db-wal
@@ -23,16 +23,27 @@ __pycache__/
 *.sqlite3-shm
 
 # Runtime user files & large downloaded datasets
-storage/
-static/uploads/
-static/logos/
-static/results/
-static/xai/
-data/val_subset/
-data/external/
-data/evaluation/cache/
+luu_tru/
+tai_nguyen/tai_len/
+tai_nguyen/bieu_trung/
+tai_nguyen/ket_qua/
+tai_nguyen/giai_thich/
+du_lieu/tap_xac_thuc/
+du_lieu/nguon_ngoai/
+du_lieu/danh_gia/bo_nho_dem/
 *.log
 
 # Large model weights (manage via Git LFS or external release)
-# model/*.pt
+# mo_hinh/*.pt
 
+
+# Giữ tệp riêng của bản cũ ngoài Git khi cập nhật trên máy khác.
+/instance/
+/storage/
+/static/uploads/
+/static/results/
+/static/xai/
+/static/logos/
+/data/val_subset/
+/data/external/
+/data/evaluation/cache/

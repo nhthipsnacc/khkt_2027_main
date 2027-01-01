@@ -1,3 +1,4 @@
+# Ánh xạ bản ghi sang đối tượng Python và nâng cấp cấu trúc cơ sở dữ liệu đã có.
 import json
 import os
 import shutil
@@ -9,6 +10,7 @@ from sqlalchemy import inspect, text
 db = SQLAlchemy()
 
 
+# Thông tin xác thực và hồ sơ tài khoản.
 class User(UserMixin, db.Model):
     __tablename__ = "user"
     id = db.Column(db.Integer, primary_key=True)
@@ -32,10 +34,12 @@ class User(UserMixin, db.Model):
     settings = db.relationship("UserSettings", backref="user", uselist=False, cascade="all, delete-orphan")
     patients = db.relationship("Patient", backref="doctor", cascade="all, delete-orphan")
 
+    # Biểu diễn ngắn khi kiểm tra đối tượng.
     def __repr__(self):
         return f"{self.full_name} ({self.username})"
 
 
+# Tùy chọn hiển thị và phân tích riêng của một tài khoản.
 class UserSettings(db.Model):
     __tablename__ = "user_settings"
     id = db.Column(db.Integer, primary_key=True)
@@ -51,6 +55,7 @@ class UserSettings(db.Model):
     specialty = db.Column(db.String(100), default="Chẩn đoán hình ảnh")
 
 
+# Hồ sơ do một tài khoản quản lý, có thể có nhiều lần khám.
 class Patient(db.Model):
     __tablename__ = "patient"
     __table_args__ = (
@@ -68,12 +73,14 @@ class Patient(db.Model):
 
     visits = db.relationship("Visit", backref="patient", cascade="all, delete-orphan")
 
+    # Đọc trạng thái lượt gần nhất, xử lý trường hợp hồ sơ chưa có lần khám.
     @property
     def latest_visit(self):
         if not self.visits:
             return None
         return max(self.visits, key=lambda v: v.visit_date or datetime.min)
 
+    # Đọc trạng thái lượt gần nhất, xử lý trường hợp hồ sơ chưa có lần khám.
     @property
     def latest_triage_level(self) -> int:
         lv = self.latest_visit
@@ -84,6 +91,7 @@ class Patient(db.Model):
         # Fallback cho dữ liệu cũ
         return 2 if any(r.is_warning for r in lv.results) else 0
 
+    # Đọc trạng thái lượt gần nhất, xử lý trường hợp hồ sơ chưa có lần khám.
     @property
     def latest_triage_score(self) -> float:
         lv = self.latest_visit
@@ -93,6 +101,7 @@ class Patient(db.Model):
             return float(lv.triage_score)
         return 50.0 if any(r.is_warning for r in lv.results) else 0.0
 
+    # Đọc trạng thái lượt gần nhất, xử lý trường hợp hồ sơ chưa có lần khám.
     @property
     def has_latest_warning(self) -> bool:
         lv = self.latest_visit
@@ -101,6 +110,7 @@ class Patient(db.Model):
         return (lv.triage_level or 0) >= 2 or any(r.is_warning for r in lv.results)
 
 
+# Gắn triệu chứng và mức ưu tiên với đúng lần khám.
 class Visit(db.Model):
     __tablename__ = "visit"
     id = db.Column(db.Integer, primary_key=True)
@@ -114,6 +124,7 @@ class Visit(db.Model):
 
     results = db.relationship("DiagnosisResult", backref="visit", cascade="all, delete-orphan")
 
+    # Đọc trường JSON đã lưu để giao diện sử dụng cấu trúc dữ liệu thay cho chuỗi.
     @property
     def symptom_chips(self) -> list:
         try:
@@ -122,17 +133,18 @@ class Visit(db.Model):
             return []
 
 
+# Lưu kết quả của một ảnh và các khóa tệp để tải lại khi cần.
 class DiagnosisResult(db.Model):
     __tablename__ = "diagnosis_result"
     id = db.Column(db.Integer, primary_key=True)
     image_name = db.Column(db.String(255))
-    result_path = db.Column(db.String(255))  # Đường dẫn ảnh kết quả ensemble (relative to storage/)
-    original_path = db.Column(db.String(255))  # Đường dẫn ảnh gốc PNG lossless (relative to storage/)
-    clahe_path = db.Column(db.String(255))  # Đường dẫn ảnh CLAHE (relative to storage/)
-    xai_heatmap_path = db.Column(db.String(255))  # Heatmap tổng hợp Hybrid XAI (relative to storage/)
-    gradcam_path = db.Column(db.String(255))      # Heatmap Detection Grad-CAM gradient thật (relative to storage/)
-    consensus_map_path = db.Column(db.String(255))  # Bản đồ đồng thuận 3 model (relative to storage/)
-    source_dicom_path = db.Column(db.String(255), nullable=True)  # Đường dẫn DICOM đã ẩn danh PHI (relative to storage/)
+    result_path = db.Column(db.String(255))  # Đường dẫn ảnh kết quả ensemble (relative to luu_tru/)
+    original_path = db.Column(db.String(255))  # Đường dẫn ảnh gốc PNG lossless (relative to luu_tru/)
+    clahe_path = db.Column(db.String(255))  # Đường dẫn ảnh CLAHE (relative to luu_tru/)
+    xai_heatmap_path = db.Column(db.String(255))  # Heatmap tổng hợp Hybrid XAI (relative to luu_tru/)
+    gradcam_path = db.Column(db.String(255))      # Heatmap Detection Grad-CAM gradient thật (relative to luu_tru/)
+    consensus_map_path = db.Column(db.String(255))  # Bản đồ đồng thuận 3 model (relative to luu_tru/)
+    source_dicom_path = db.Column(db.String(255), nullable=True)  # Đường dẫn DICOM đã ẩn danh PHI (relative to luu_tru/)
     per_model_xai_json = db.Column(db.Text, default="{}")  # Bản đồ XAI theo từng mô hình (RT-DETR-L, YOLOv8m, YOLO11m)
     ai_result = db.Column(db.String(255))  # Tóm tắt kết luận (VD: "Pneumothorax, Cardiomegaly" hoặc "Không phát hiện bất thường")
     confidence = db.Column(db.Float, default=0.0)  # Độ tin cậy của tổn thương nặng/cao nhất (0.0 nếu không có phát hiện)
@@ -154,8 +166,10 @@ class DiagnosisResult(db.Model):
     visit_id = db.Column(db.Integer, db.ForeignKey("visit.id", ondelete="CASCADE"), nullable=False)
 
     findings = db.relationship("Finding", backref="result", cascade="all, delete-orphan")
+    # Lấy phản hồi đã lưu để người xem đối chiếu.
     feedbacks = db.relationship("DoctorFeedback", backref="result", cascade="all, delete-orphan")
 
+    # Đọc trường JSON đã lưu để giao diện sử dụng cấu trúc dữ liệu thay cho chuỗi.
     @property
     def qc_messages(self) -> list:
         try:
@@ -163,6 +177,7 @@ class DiagnosisResult(db.Model):
         except Exception:
             return []
 
+    # Đọc trường JSON đã lưu để giao diện sử dụng cấu trúc dữ liệu thay cho chuỗi.
     @property
     def dicom_meta(self) -> dict:
         try:
@@ -170,6 +185,7 @@ class DiagnosisResult(db.Model):
         except Exception:
             return {}
 
+    # Đọc trường JSON đã lưu để giao diện sử dụng cấu trúc dữ liệu thay cho chuỗi.
     @property
     def ctr_meta(self) -> dict:
         try:
@@ -177,6 +193,7 @@ class DiagnosisResult(db.Model):
         except Exception:
             return {}
 
+    # Đọc trường JSON đã lưu để giao diện sử dụng cấu trúc dữ liệu thay cho chuỗi.
     @property
     def raw_model_outputs(self) -> dict:
         try:
@@ -184,6 +201,7 @@ class DiagnosisResult(db.Model):
         except Exception:
             return {}
 
+    # Đọc trường JSON đã lưu để giao diện sử dụng cấu trúc dữ liệu thay cho chuỗi.
     @property
     def per_model_xai(self) -> dict:
         try:
@@ -192,6 +210,7 @@ class DiagnosisResult(db.Model):
             return {}
 
 
+# Một vùng dự đoán cùng tọa độ, lớp, điểm và mức đồng thuận.
 class Finding(db.Model):
     __tablename__ = "finding"
     id = db.Column(db.Integer, primary_key=True)
@@ -214,6 +233,7 @@ class Finding(db.Model):
     xai_path = db.Column(db.String(255), nullable=True)
     gradcam_path = db.Column(db.String(255), nullable=True)
 
+    # Chọn các trường cần gửi qua API thay vì trả nguyên đối tượng cơ sở dữ liệu.
     def to_dict(self) -> dict:
         return {
             "id": self.id,
@@ -234,6 +254,7 @@ class Finding(db.Model):
         }
 
 
+# Lưu ý kiến người xem để rà soát sau, không tự cập nhật trọng số.
 class DoctorFeedback(db.Model):
     __tablename__ = "doctor_feedback"
     id = db.Column(db.Integer, primary_key=True)
@@ -251,6 +272,7 @@ class DoctorFeedback(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.now)
 
 
+# Kiểm tra hoặc chuyển ràng buộc mã bệnh nhân sang phạm vi từng tài khoản.
 def _has_global_unique_patient_uid(raw_conn) -> bool:
     """Phát hiện bảng SQLite `patient` cũ còn ràng buộc UNIQUE toàn cục trên `unique_id`."""
     cur = raw_conn.cursor()
@@ -267,6 +289,7 @@ def _has_global_unique_patient_uid(raw_conn) -> bool:
     return False
 
 
+# Kiểm tra hoặc chuyển ràng buộc mã bệnh nhân sang phạm vi từng tài khoản.
 def _rebuild_patient_table_sqlite() -> bool:
     """
     Safe SQLite Table-Rebuild Migration cho bảng `patient`:
@@ -333,17 +356,18 @@ def _rebuild_patient_table_sqlite() -> bool:
         raw_conn.close()
 
 
+# Xử lý đường dẫn tệp từ bản cũ để hồ sơ vẫn mở được sau khi nâng cấp.
 def _migrate_static_runtime_to_storage(app) -> None:
     """
-    Di chuyển các tệp ảnh bệnh nhân cũ từ static/{uploads,results,xai} sang storage/{uploads,results,xai}
+    Di chuyển các tệp ảnh bệnh nhân cũ từ static/{uploads,results,xai} sang luu_tru/{tai_len,ket_qua,giai_thich}
     để không còn rò rỉ công khai qua /static/ mà vẫn giữ nguyên liên kết với bản ghi DB cũ.
     """
     base_dir = os.path.dirname(os.path.abspath(__file__))
-    static_root = os.path.join(base_dir, "static")
+    static_root = os.path.join(base_dir, "tai_nguyen")
     folder_map = {
-        "uploads": app.config.get("UPLOAD_FOLDER", os.path.join(base_dir, "storage", "uploads")),
-        "results": app.config.get("RESULT_FOLDER", os.path.join(base_dir, "storage", "results")),
-        "xai": app.config.get("XAI_FOLDER", os.path.join(base_dir, "storage", "xai")),
+        "uploads": app.config.get("UPLOAD_FOLDER", os.path.join(base_dir, "luu_tru", "tai_len")),
+        "results": app.config.get("RESULT_FOLDER", os.path.join(base_dir, "luu_tru", "ket_qua")),
+        "xai": app.config.get("XAI_FOLDER", os.path.join(base_dir, "luu_tru", "giai_thich")),
     }
     moved = 0
     for kind, dst_dir in folder_map.items():
@@ -366,9 +390,10 @@ def _migrate_static_runtime_to_storage(app) -> None:
             except OSError:
                 pass
     if moved > 0:
-        print(f"[Migration] Đã di chuyển {moved} tệp y khoa từ static/ sang storage/ bảo vệ.")
+        print(f"[Migration] Đã di chuyển {moved} tệp y khoa từ static/ sang luu_tru/ bảo vệ.")
 
 
+# Xử lý đường dẫn tệp từ bản cũ để hồ sơ vẫn mở được sau khi nâng cấp.
 def _normalize_legacy_media_paths() -> None:
     """Chuẩn hóa đường dẫn cũ trong DB (bỏ tiền tố static/ nếu có, đổi backslash sang slash)."""
     path_cols_dr = (
@@ -398,6 +423,7 @@ def _normalize_legacy_media_paths() -> None:
             )
 
 
+# Kiểm tra bảng hiện có và chỉ bổ sung phần cấu trúc còn thiếu.
 def ensure_schema_upgraded(app) -> None:
     """Safely create new tables, add missing columns, rebuild patient unique constraint, and migrate storage."""
     with app.app_context():
@@ -447,6 +473,7 @@ def ensure_schema_upgraded(app) -> None:
         }
 
         with db.engine.begin() as conn:
+            # Đối chiếu danh sách cột thực tế trước khi sửa lược đồ.
             for table_name, cols in expected_columns.items():
                 if not inspector.has_table(table_name):
                     continue
