@@ -1,0 +1,3 @@
+key,bs1_mean_ms,bs1_std_ms,peak_nvml_bs1_mb
+ensemble_3m_gpu_locked,121.8,2.6,1498.6
+ensemble_3m_swap,228.5,1.9,1366.6

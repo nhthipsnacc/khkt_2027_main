@@ -1,0 +1,3 @@
+group,model,variant,val97_mAP50,val97_f1,val97_normal_fpr,mc138_auroc,mc138_auprc,mc138_op_fpr
+CLAHE vs Raw,Ensemble 3M (Fixed C2),CLAHE + Letterbox,0.6265,0.6121,0.5789,0.9485,0.9023,0.1375
+CLAHE vs Raw,Ensemble 3M (Fixed C2),Raw + Letterbox,0.5926,0.5426,0.6316,0.9159,0.8325,0.125
