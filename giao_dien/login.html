@@ -257,7 +257,7 @@
                                 <div class="fs-3 fw-bolder">AI Medical Pro</div>
                             </div>
                         </div>
-                        <h2 class="display-6 fw-bold mb-3" style="line-height: 1.3;">Công nghệ y tế cho<br>tương lai sức khỏe.</h2>
+                        <h2 class="display-6 fw-bold mb-3" style="line-height: 1.3;">Phân tích phim<br>X-quang ngực</h2>
                         <p class="mb-0 fs-5" style="opacity: 0.85; font-weight: 300;">
                             "Hỗ trợ sàng lọc X-quang ngực đa kiến trúc (RT-DETR + YOLOv8 + YOLO11) kèm giải thích Grad-CAM/XAI trực quan và đo chỉ số Tim-Ngực (CTR) tự động."
                         </p>
@@ -284,14 +284,14 @@
                         <form method="POST" action="{{ url_for('demo_login') }}" class="mt-3">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-outline-warning text-dark w-100 py-3 rounded-pill fw-bold shadow-sm" style="border-width:2px;">
-                                <i class="fas fa-bolt text-warning me-2"></i> Vào nhanh Chế độ Hội trường / Testing (Offline)
+                                <i class="fas fa-bolt text-warning me-2"></i> Vào bản demo
                             </button>
                         </form>
                         {% endif %}
                     </div>
                     <div id="login-form-view">
                         <div class="mb-5">
-                            <h1 class="welcome-title">Xin chào, Bác sĩ! 👋</h1>
+                            <h1 class="welcome-title">Đăng nhập</h1>
                             <p class="welcome-subtitle">Vui lòng nhập thông tin xác thực để truy cập.</p>
                         </div>
                         <div id="alert-msg">
@@ -335,7 +335,7 @@
                         <form method="POST" action="{{ url_for('demo_login') }}" class="mt-3">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-outline-warning text-dark w-100 py-3 rounded-pill fw-bold shadow-sm d-block text-center" style="border-width:2px;">
-                                <i class="fas fa-bolt text-warning me-2"></i> Bỏ qua đăng nhập — Vào nhanh Hội trường (Testing)
+                                <i class="fas fa-bolt text-warning me-2"></i> Vào bản demo
                             </button>
                         </form>
                         {% endif %}

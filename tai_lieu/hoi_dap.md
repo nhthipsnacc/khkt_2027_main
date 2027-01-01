@@ -47,8 +47,8 @@ Có thể chạy ca mẫu cục bộ sau khi cài thư viện và tải đủ tr
 ## 2. Chỉ vào mã khi demo
 
 **11. Bấm nút chạy ca thì điều gì xảy ra?**<br>
-Giao diện gửi mã ca đến Flask. Máy chủ tìm ảnh trong danh mục, tạo lượt khám, đưa việc vào hàng đợi và trả mã để trình duyệt theo dõi.<br>
-[Đối chiếu tại dieu_huong/diagnosis.py · dòng 480](../dieu_huong/diagnosis.py#L480)
+Giao diện gửi mã ca đến Flask. Máy chủ tìm ảnh trong danh mục, tạo lượt khám, đưa việc vào hàng đợi và trả mã để trình duyệt theo dõi. Sau khi lưu dự đoán, tác vụ tự tạo HiResCAM cho từng phim.<br>
+[Đối chiếu tại dieu_huong/diagnosis.py · dòng 523](../dieu_huong/diagnosis.py#L523)
 
 **12. Tệp nào quan trọng nhất để trình bày?**<br>
 Mở xu_ly/pipeline.py, tìm analyze_single_image. Hàm này nối các bước chuẩn bị ảnh, phát hiện, ghép khung, đo giải phẫu và lưu kết quả.<br>

@@ -1,5 +1,5 @@
 {# Bố trí vùng vẽ, điều khiển lớp ảnh và ô phản hồi cho trình xem. #}
-<!-- Interactive Medical Image Viewer Modal (Offline HTML5 Canvas + XAI + CTR + Human-in-the-Loop) -->
+<!-- Interactive Xem phim Modal (Offline HTML5 Canvas + XAI + CTR + Human-in-the-Loop) -->
 <div class="modal fade" id="medicalViewerModal" tabindex="-1" aria-hidden="true">
     <!-- Hộp thoại con giữ thao tác bàn phím trong trình xem khi so sánh. -->
     <style>/* Giữ cả ba ô cùng tỉ lệ, không cắt mép phim khi đổi kích thước màn hình. */
@@ -20,7 +20,18 @@
 .camLegend {display:flex;align-items:center;gap:10px;font-size:14px}
 .camLegend i {width:min(32vw,230px);height:10px;border-radius:5px;background:linear-gradient(90deg,navy,blue 12.5%,cyan 37.5%,yellow 62.5%,red 87.5%,maroon)}
 #camCompare p {margin:14px 0 0;color:#becde2;font-size:14px}
-@media(max-width:720px){.camGrid{grid-template-columns:1fr}}</style>
+@media(max-width:720px){.camGrid{grid-template-columns:1fr}}/* Màn hình hẹp xếp công cụ bên dưới phim để giữ vùng vẽ đủ rộng. */
+#mvTitle {overflow-wrap:anywhere;font-size:15px}
+#medicalViewerModal .modal-header {flex-wrap:wrap;gap:6px}
+@media(max-width:850px){
+    #medicalViewerModal .modal-body {display:block!important;overflow-y:auto!important}
+    #medicalViewerModal .modal-body>div:first-child {min-height:65vh}
+    #medicalViewerModal .modal-body>div:last-child {width:100%!important}
+    #medicalViewerModal .modal-header small {display:none}
+    #medicalViewerModal .modal-header>div {flex-wrap:wrap}
+    #medicalViewerModal .btn-group {flex-wrap:wrap}
+}
+</style>
     <dialog id="camCompare" aria-labelledby="camTitle"><header><h3 id="camTitle">HiResCAM · Đối chiếu X-quang ngực</h3><button type="button" id="camClose">Đóng ×</button></header>
 <div class="camGrid">
     <figure><figcaption><b>01</b>Ảnh gốc</figcaption><div class="camFilm"><img alt="X-quang gốc" data-film></div></figure>
@@ -38,8 +49,8 @@
                 <div class="d-flex align-items-center gap-3">
                     <i class="fas fa-x-ray text-info fs-4"></i>
                     <div>
-                        <h6 class="modal-title fw-bold mb-0" id="mvTitle">Medical Image Viewer</h6>
-                        <small class="text-secondary">Cuộn chuột để Zoom • Kéo thả để Pan • Quy ước X-quang: Trái màn hình = Phổi Phải</small>
+                        <h6 class="modal-title fw-bold mb-0" id="mvTitle">Xem phim</h6>
+                        <small class="text-secondary">Cuộn để thu phóng · Kéo để di chuyển</small>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
@@ -47,8 +58,8 @@
                     <button type="button" class="btn btn-sm btn-outline-light" id="mvBtnZoomOut" title="Thu nhỏ"><i class="fas fa-search-minus"></i></button>
                     <button type="button" class="btn btn-sm btn-outline-light" id="mvBtnZoomIn" title="Phóng to"><i class="fas fa-search-plus"></i></button>
                     <button type="button" class="btn btn-sm btn-outline-warning" id="mvBtnInvert" title="Đảo màu âm bản"><i class="fas fa-adjust me-1"></i>Âm bản</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary text-white" id="mvBtnReset"><i class="fas fa-undo me-1"></i>Reset</button>
-                    <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary text-white" id="mvBtnReset"><i class="fas fa-undo me-1"></i>Đặt lại</button>
+                    <button type="button" class="btn-close btn-close-white ms-2" aria-label="Đóng trình xem" data-bs-dismiss="modal"></button>
                 </div>
             </div>
 
@@ -106,9 +117,11 @@
                         </div>
                     </div>
 
-                    <!-- Thanh bật/tắt Layer đa kiến trúc -->
+                    <!-- Ẩn các lớp chuyên sâu cho tới khi người xem muốn đổi cách hiển thị. -->
+                    <details class="bg-dark px-3 py-1 small">
+                    <summary>Tuỳ chỉnh lớp ảnh và khung dự đoán</summary>
                     <div class="d-flex flex-wrap align-items-center gap-3 px-3 py-1 bg-dark border-bottom border-secondary small">
-                        <span class="text-secondary fw-bold">Layers:</span>
+
                         <label class="form-check-label d-flex align-items-center gap-1"><input class="form-check-input" type="checkbox" data-mv-layer="ensemble" checked> <span class="text-danger fw-bold">Ensemble (WBF)</span></label>
                         <label class="form-check-label d-flex align-items-center gap-1"><input class="form-check-input" type="checkbox" data-mv-layer="ctr" checked> <span class="text-info fw-bold">Thước CTR</span></label>
                         <label class="form-check-label d-flex align-items-center gap-1"><input class="form-check-input" type="checkbox" data-mv-layer="rtdetr_l"> <span style="color:#c084fc;">RT-DETR-L</span></label>
@@ -117,6 +130,7 @@
                         <label class="form-check-label d-flex align-items-center gap-1"><input class="form-check-input" type="checkbox" data-mv-layer="feedback" checked> <span style="color:#f472b6;">BS bổ sung</span></label>
                     </div>
 
+                    </details>
                     <div class="flex-grow-1 d-flex align-items-center justify-content-center overflow-hidden p-2">
                         {# Vùng vẽ ảnh và các lớp tương tác của trình xem. #}
                         <canvas id="mvCanvas" width="1100" height="820" style="max-width: 100%; max-height: 100%; cursor: grab; border-radius: 8px;"></canvas>
@@ -130,23 +144,24 @@
 
                     <!-- Điều khiển XAI đa tầng -->
                     <div class="border rounded-3 p-2 mb-3 bg-white shadow-sm">
-                        <div class="fw-bold small mb-2 text-primary"><i class="fas fa-brain me-1"></i>Giải thích AI (Grad-CAM / HiResCAM & Hybrid XAI)</div>
+                        <div class="fw-bold small mb-2 text-primary"><i class="fas fa-brain me-1"></i>Bản đồ giải thích</div>
                         <div id="mvXaiStatus" class="mb-2"></div>
                         <div class="d-flex gap-1 flex-wrap">
                             <button type="button" class="btn btn-sm btn-danger fw-bold" id="mvBtnGenXai">
-                                <i class="fas fa-fire me-1"></i>Sinh Grad-CAM & XAI (GPU)
+                                <i class="fas fa-fire me-1"></i>Tạo bản đồ nhiệt
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-danger fw-bold" id="mvBtnShowGradCam" disabled>HiResCAM</button>
                             <button type="button" class="btn btn-sm btn-dark fw-bold" id="camOpen" disabled>So sánh 3 ảnh</button>
                             <button type="button" class="btn btn-sm btn-outline-primary" id="mvBtnShowHybridXai" disabled>Hybrid XAI</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="mvBtnClearXai">Ẩn</button>
                         </div>
+                        <details><summary class="small mt-2">Bản đồ từng mô hình</summary>
                         <div id="mvPerModelXaiBar" class="d-flex align-items-center gap-1 flex-wrap mt-2 pt-2 border-top d-none">
                             <span class="small text-muted fw-bold me-1">Theo mô hình:</span>
                             <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 small" data-mv-model-xai="rtdetr_l" disabled>RT-DETR-L</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 small" data-mv-model-xai="yolov8m" disabled>YOLOv8m</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 small" data-mv-model-xai="yolo11m" disabled>YOLO11m</button>
-                        </div>
+                        </div></details>
                     </div>
 
                     <!-- Form lưu vùng tổn thương bỏ sót sau khi bác sĩ khoanh -->
@@ -161,11 +176,11 @@
                         <button type="button" class="btn btn-sm btn-danger w-100 fw-bold" id="mvBtnSaveMissed">Lưu phản hồi bổ sung</button>
                     </div>
 
-                    <div class="fw-bold small text-uppercase text-muted mb-2">Danh sách tổn thương & Phản hồi Bác sĩ</div>
+                    <div class="fw-bold small text-uppercase text-muted mb-2">Vùng nghi ngờ và phản hồi</div>
                     <div id="mvFindingsList" class="mb-3"></div>
 
-                    <div class="fw-bold small text-uppercase text-muted mb-1">Giải thích lâm sàng có cấu trúc</div>
-                    <pre id="mvNarrative" class="bg-white border rounded-3 p-2 small mb-0" style="white-space: pre-wrap; font-family: 'Nunito', sans-serif; font-size: 0.8rem; line-height: 1.45;"></pre>
+                    <details><summary class="fw-bold small mb-1">Diễn giải chi tiết</summary>
+                    <pre id="mvNarrative" class="bg-white border rounded-3 p-2 small mb-0" style="white-space: pre-wrap; font-family: 'Nunito', sans-serif; font-size: 0.8rem; line-height: 1.45;"></pre></details>
                 </div>
             </div>
         </div>

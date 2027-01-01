@@ -84,6 +84,7 @@ def _execute_visit_analysis(
             raise ValueError(f"Không tìm thấy lượt khám #{visit_id}")
 
         all_findings_for_triage = []
+        result_ids = []
         best_ctr = None
         best_ctr_meta = None
         any_ctr_enlarged = False
@@ -102,7 +103,7 @@ def _execute_visit_analysis(
 
             def _sub_cb(pct, msg):
                 if progress_cb:
-                    overall = int(((idx + pct / 100.0) / n_files) * 95)
+                    overall = int(((idx + pct / 100.0) / n_files) * 55)
                     progress_cb(overall, f"[Ảnh {idx+1}/{n_files}] {msg}")
 
             out = analyze_single_image(
@@ -148,6 +149,7 @@ def _execute_visit_analysis(
             )
             db.session.add(res_db)
             db.session.flush()
+            result_ids.append(res_db.id)
 
             # Gắn từng vùng với mã kết quả vừa tạo để có thể truy vấn lại.
             for fd in out["findings"]:
@@ -199,7 +201,24 @@ def _execute_visit_analysis(
         visit.triage_level = triage["triage_level"]
         visit.triage_score = triage["triage_score"]
         visit.clinical_summary = " | ".join(triage["reasons"])
+        # Lưu dự đoán trước để vẫn đọc được phim nếu bước giải thích bị lỗi.
         db.session.commit()
+
+        # Dùng chính tác vụ hiện tại, tránh xếp thêm việc rồi chờ cùng một GPU.
+        for index, rid in enumerate(result_ids):
+            def show_cam_progress(percent, _message):
+                if progress_cb:
+                    progress_cb(55 + int(44 * (index + percent / 100) / n_files),
+                                f"Đang tạo bản đồ nhiệt · Phim {index + 1}/{n_files}")
+
+            try:
+                record = db.session.get(DiagnosisResult, rid)
+                if record and not record.gradcam_path:
+                    generate_on_demand_xai(record, db.session, progress_cb=show_cam_progress,
+                                           storage_dir=storage_dir)
+            except Exception:
+                db.session.rollback()
+                app.logger.exception("Không tạo được XAI cho kết quả %s", rid)
 
         return {
             "visit_id": visit.id,
@@ -467,6 +486,30 @@ def register_diagnosis_routes(app):
         return jsonify(resp)
 
     # Chỉ gửi thông tin ca mẫu cho giao diện, giữ đường dẫn tuyệt đối ở máy chủ.
+    # Ảnh thu nhỏ chỉ lấy từ danh mục nội bộ. Không gửi DICOM hoặc metadata.
+    @app.route("/api/demo/preview/<case_id>")
+    @login_required
+    def demo_preview(case_id):
+        from io import BytesIO
+        from pathlib import Path
+        from flask import abort, send_file
+        from xu_ly.demo_cases import DEMO_DIR
+
+        case = get_demo_case(case_id)
+        if not case:
+            abort(404)
+        path = Path(case["image_abs_path"])
+        if path.suffix.lower() in (".dcm", ".dicom"):
+            path = Path(DEMO_DIR) / (case_id + ".png")
+        if path.suffix.lower() != ".png" or not path.is_file() or path.resolve().parent != Path(DEMO_DIR).resolve():
+            abort(404)
+        buf = BytesIO()
+        with Image.open(path) as film:
+            film.thumbnail((440, 440))
+            film.convert("L").save(buf, "JPEG", quality=88)
+        buf.seek(0)
+        return send_file(buf, mimetype="image/jpeg")
+
     @app.route("/api/demo/cases")
     @login_required
     def api_demo_cases():

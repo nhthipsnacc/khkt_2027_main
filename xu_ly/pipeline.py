@@ -1,4 +1,4 @@
-# Điều phối một lượt đọc ảnh, phát hiện và kết xuất. Chỉ sinh bản đồ giải thích khi được yêu cầu.
+# Điều phối một lượt đọc ảnh, phát hiện và kết xuất. Tự tạo bản đồ giải thích sau khi lưu dự đoán.
 import json
 import os
 import uuid
@@ -254,7 +254,7 @@ def analyze_single_image(
         "clahe_path": clahe_rel,
         "result_path": ens_rel,
         "consensus_map_path": cons_rel,
-        "xai_heatmap_path": None,  # Sinh on-demand để tiết kiệm VRAM 4GB và tăng tốc phân tích
+        "xai_heatmap_path": None,  # Tạo bản đồ sau khi lưu dự đoán của lượt khám
         "source_dicom_path": source_dicom_path,
         "ai_result": ai_result_summary,
         "confidence": ens.top_confidence,
@@ -286,7 +286,7 @@ def generate_on_demand_xai(
 ) -> Dict:
     """
     Sinh XAI đa tầng (Dual-Architecture Heatmap + Detection Grad-CAM/HiResCAM cho cả RT-DETR-L, YOLOv8m, YOLO11m)
-    theo yêu cầu khi bác sĩ bấm bật XAI trên Medical Viewer -> bảo vệ 4GB VRAM!
+    sau phân tích hoặc khi người dùng thử lại trong trình xem.
     """
     out_root = storage_dir or STORAGE_DIR
     os.makedirs(os.path.join(out_root, "giai_thich"), exist_ok=True)

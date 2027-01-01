@@ -115,7 +115,7 @@ def register_auth_routes(app, mail):
             db.session.commit()
 
         login_user(demo_user, remember=False)
-        flash("Đã vào nhanh Chế độ Hội trường / Testing (Offline) — bỏ qua bước đăng ký & xác minh email.", "success")
+        # Thanh điều hướng đã hiển thị trạng thái demo.
         return redirect(url_for("dashboard"))
 
     # Xử lý bước tài khoản tương ứng với URL phía trên, phân biệt dữ liệu phiên và dữ liệu đã lưu.

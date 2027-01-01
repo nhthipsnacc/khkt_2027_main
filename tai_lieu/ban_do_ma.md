@@ -7,17 +7,17 @@ Khi xem một hàm, xác định đầu vào, thao tác làm thay đổi dữ li
 | Bước | Điểm mở trong mã |
 |---|---|
 | 1 | [`create_app`](../app.py#L98) · app.py |
-| 2 | [`api_demo_run`](../dieu_huong/diagnosis.py#L480) · dieu_huong/diagnosis.py |
+| 2 | [`api_demo_run`](../dieu_huong/diagnosis.py#L523) · dieu_huong/diagnosis.py |
 | 3 | [`_execute_visit_analysis`](../dieu_huong/diagnosis.py#L70) · dieu_huong/diagnosis.py |
 | 4 | [`analyze_single_image`](../xu_ly/pipeline.py#L66) · xu_ly/pipeline.py |
 | 5 | [`preprocess_medical_image`](../xu_ly/preprocess.py#L319) · xu_ly/preprocess.py |
 | 6 | [`run_inference`](../xu_ly/inference.py#L242) · xu_ly/inference.py |
 | 7 | [`fuse_detections`](../xu_ly/ensemble.py#L187) · xu_ly/ensemble.py |
 | 8 | [`segment_and_measure`](../xu_ly/anatomy.py#L305) · xu_ly/anatomy.py |
-| 9 | [`api_job_status`](../dieu_huong/diagnosis.py#L428) · dieu_huong/diagnosis.py |
-| 10 | [`api_result_details`](../dieu_huong/diagnosis.py#L556) · dieu_huong/diagnosis.py |
+| 9 | [`api_job_status`](../dieu_huong/diagnosis.py#L447) · dieu_huong/diagnosis.py |
+| 10 | [`api_result_details`](../dieu_huong/diagnosis.py#L599) · dieu_huong/diagnosis.py |
 | 11 | [`generate_on_demand_xai`](../xu_ly/pipeline.py#L281) · xu_ly/pipeline.py |
-| 12 | [`api_result_feedback`](../dieu_huong/diagnosis.py#L691) · dieu_huong/diagnosis.py |
+| 12 | [`api_result_feedback`](../dieu_huong/diagnosis.py#L734) · dieu_huong/diagnosis.py |
 
 ## Quy ước khi đổi thư mục
 
@@ -52,7 +52,7 @@ Khi xem một hàm, xác định đầu vào, thao tác làm thay đổi dữ li
 | [xu_ly/dicom_security.py](../xu_ly/dicom_security.py) | Kiểm tra dữ liệu tải lên, xử lý thẻ DICOM và dựng lại ảnh theo cửa sổ hiển thị. |
 | [xu_ly/ensemble.py](../xu_ly/ensemble.py) | Hợp nhất các khung cùng lớp sau khi đưa chúng về cùng hệ tọa độ. |
 | [xu_ly/inference.py](../xu_ly/inference.py) | Quản lý bộ nhớ mô hình và hàng đợi xử lý ảnh. Phần ghép khung nằm ở ensemble.py. |
-| [xu_ly/pipeline.py](../xu_ly/pipeline.py) | Điều phối một lượt đọc ảnh, phát hiện và kết xuất. Chỉ sinh bản đồ giải thích khi được yêu cầu. |
+| [xu_ly/pipeline.py](../xu_ly/pipeline.py) | Điều phối một lượt đọc ảnh, phát hiện và kết xuất. Tự tạo bản đồ giải thích sau khi lưu dự đoán. |
 | [xu_ly/preprocess.py](../xu_ly/preprocess.py) | Chuẩn hóa ảnh và lưu phép biến đổi để vẽ kết quả đúng vị trí trên ảnh gốc. |
 | [xu_ly/xai.py](../xu_ly/xai.py) | Tạo và đánh giá bản đồ giải thích. Phân biệt bản đồ có dùng khung với bản đồ từ gradient. |
 

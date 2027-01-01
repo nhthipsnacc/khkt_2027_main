@@ -174,7 +174,12 @@ def test_offline_hall_demo_login_and_skip_register(client):
     csrf_login = extract_csrf_token(r_out.get_data(as_text=True))
     r_demo = client.post("/demo_login", data={"csrf_token": csrf_login}, follow_redirects=True)
     assert r_demo.status_code == 200
-    assert "Bảng điều khiển Chẩn đoán" in r_demo.get_data(as_text=True)
+    assert "Phân tích X-quang ngực" in r_demo.get_data(as_text=True)
+
+    # Trang đầu hiển thị thư viện. Biểu mẫu chỉ mở khi chọn tải phim.
+    assert "Thư viện ca mẫu" in r_demo.get_data(as_text=True)
+    assert 'id="uploadForm"' not in r_demo.get_data(as_text=True)
+    assert 'id="uploadForm"' in client.get("/dashboard?upload=1").get_data(as_text=True)
 
     # Đăng xuất lại và test đăng ký bỏ qua xác minh email online
     csrf_dash2 = extract_csrf_token(r_demo.get_data(as_text=True))
@@ -201,4 +206,4 @@ def test_offline_hall_demo_login_and_skip_register(client):
         follow_redirects=True,
     )
     assert r_reg.status_code == 200
-    assert "Bảng điều khiển Chẩn đoán" in r_reg.get_data(as_text=True)
+    assert "Phân tích X-quang ngực" in r_reg.get_data(as_text=True)

@@ -23,7 +23,7 @@
             --text-main: #1f2937;
             --text-muted: #6b7280;
             --border-color: #e5e7eb;
-            --sidebar-width: 270px;
+            --sidebar-width: 232px;
             --card-radius: 18px;
         }
         body {
@@ -113,6 +113,22 @@
             .sidebar { position: relative; width: 100%; height: auto; }
             .main-content { margin-left: 0; padding: 20px; }
         }
+        /* Điều hướng gọn để dành chiều ngang cho ba phim. */
+        .sidebar {background:#10263a;padding:24px 15px;overflow-y:auto;box-shadow:none}
+        .sidebar .brand-logo {color:#81e5d5;font-size:1.28rem}
+        .sidebar .nav-link {color:#c5d6e1}
+        .sidebar .nav-link:is(:hover,.active) {color:white;background:#19565c;transform:none}
+        .sidebar .user-profile .btn {color:#faaeb2!important}
+        @media(max-width:991px) {
+            .sidebar {padding:10px 14px;display:grid;grid-template-columns:1fr auto;gap:10px}
+            .sidebar .brand-logo {margin:0;font-size:18px;padding:0}
+            .sidebar .nav {grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(4,1fr)}
+            .sidebar .nav-link {display:grid;justify-items:center;font-size:12px;padding:6px 0;margin:0;text-align:center}
+            .sidebar .nav-link i {margin:0 0 5px}
+            .sidebar .user-profile {padding:0;margin:0!important;border:none;background:none}
+            .sidebar .user-profile>div:first-child,.sidebar .user-profile .text-truncate {display:none!important}
+            .main-content {padding:16px}
+        }
     </style>
     {% block page_css %}{% endblock %}
 </head>
@@ -123,21 +139,21 @@
             <i class="fas fa-lungs me-3 fs-3"></i>
             <div>
                 <div>AI Medical</div>
-                <div class="brand-sub">Hybrid CXR • XAI v2.0</div>
+                <div class="brand-sub">X-quang ngực</div>
             </div>
         </div>
         <div class="nav flex-column flex-grow-1">
             <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
-                <i class="fas fa-stethoscope"></i> Chẩn đoán & Demo
+                <i class="fas fa-stethoscope"></i> Phân tích phim
             </a>
             <a href="{{ url_for('patients_list') }}" class="nav-link {% if request.endpoint in ('patients_list', 'patient_detail') %}active{% endif %}">
-                <i class="fas fa-procedures"></i> Bệnh nhân & Triage
+                <i class="fas fa-procedures"></i> Hồ sơ bệnh nhân
             </a>
             <a href="{{ url_for('analytics') }}" class="nav-link {% if request.endpoint == 'analytics' %}active{% endif %}">
-                <i class="fas fa-chart-bar"></i> Hiệu năng AI & KHKT
+                <i class="fas fa-chart-bar"></i> Đánh giá AI
             </a>
             <a href="{{ url_for('settings') }}" class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}">
-                <i class="fas fa-sliders-h"></i> Cấu hình hệ thống
+                <i class="fas fa-sliders-h"></i> Cài đặt
             </a>
         </div>
         <div class="user-profile mt-4">
@@ -145,7 +161,7 @@
                 <i class="fas fa-user-md"></i>
             </div>
             <div class="ms-3 overflow-hidden">
-                <div class="fw-bold text-white text-truncate small">BS. {{ name }}</div>
+                <div class="fw-bold text-white text-truncate small">{{ 'Chế độ demo' if current_user.username == 'demo_khkt' else name }}</div>
                 {# Nhóm dữ liệu của biểu mẫu này được gửi cùng một lần. #}
                 <form method="POST" action="{{ url_for('logout') }}" class="d-inline m-0 p-0">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

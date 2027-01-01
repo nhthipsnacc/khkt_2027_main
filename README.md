@@ -107,7 +107,7 @@ KHKT_2027-main/
 │   ├── anatomy.py                # TorchXRayVision PSPNet (512 square letterbox + unpad) + Robust p95 CTR + Định vị Trái/Phải
 │   ├── xai.py                    # Per-Instance Detection HiResCAM/Grad-CAM (RT-DETR-L, YOLOv8m, YOLO11m) + Faithfulness & Sanity Check
 │   ├── clinical.py               # Multimodal Triage (heuristic), Giải thích tiếng Việt, Longitudinal Comparison chuẩn hóa
-│   ├── pipeline.py               # Điều phối End-to-End & Async On-Demand XAI + Active Learning ZIP (ảnh non-CLAHE)
+│   ├── pipeline.py               # Phân tích và tự tạo XAI + Active Learning ZIP (ảnh non-CLAHE)
 │   └── demo_cases.py             # 6 ca Demo Hội trường 1-Click Offline (gồm sample_cardiomegaly_PA.dcm đã xử lý thẻ định danh)
 ├── dieu_huong/                       # auth.py, diagnosis.py, patients.py, settings.py, analytics.py, helpers.py
 ├── cong_cu/                      # prepare_splits.py, train_clean.py, evaluate.py, evaluate_xai.py, evaluate_anatomy.py, evaluate_external.py, benchmark_hardware.py, prefetch_assets.py
@@ -205,7 +205,9 @@ Poster và tài liệu trình bày chỉ dùng nội dung kỹ thuật, dữ li�
 ## 6. Kịch bản Demo KHKT tại hội trường (3–5 phút, trên máy cục bộ)
 
 1. **Khởi chạy offline với cờ hội trường:** Cắm sạc laptop (`RTX A1000`), chạy `$env:OFFLINE_DEMO_AUTH='1'; .\.venv\Scripts\python.exe app.py` và mở `http://127.0.0.1:5001`.
-2. Mở ca DICOM bóng tim to. Đây là mẫu mô phỏng từ PNG. Thay đổi cửa sổ hiển thị, xem đường đo CTR và đối chiếu vùng dự đoán với ảnh gốc.
+2. Chọn **Vào bản demo** rồi chọn **Ca 02 · DICOM** trong thư viện. Đây là mẫu mô phỏng từ PNG. Sau khi lưu dự đoán, ứng dụng tự tạo HiResCAM cho từng phim. Trang kết quả đặt ảnh gốc, bản đồ nhiệt và ảnh chồng màu cạnh nhau. Kéo thanh **Độ phủ** để đối chiếu. Thời gian chờ gồm cả bước tạo bản đồ, có thể dài hơn thời gian suy luận riêng.
+   - Chọn **Xem chi tiết** để điều chỉnh cửa sổ DICOM và xem đường đo CTR. Nếu chưa có bản đồ riêng, chọn **Tạo bản đồ nhiệt** trong trình xem để thử lại.
+   - Chọn **Phân tích mới** để đổi ca hoặc **Tải phim lên** trong thư viện để phân tích tệp khác.
 3. Bật bản đồ giải thích theo mô hình. Giải thích rằng đồng thuận giữa các mô hình vẫn có thể sai. Chọn một cảnh báo để minh họa thao tác phản hồi.
 4. Đối chiếu với ca bình thường. Nếu có cảnh báo, chỉ rõ giới hạn của hệ thống. Sáu ca trình diễn không dùng để ước lượng hiệu năng.
 5. Xem trước phiếu A4 và kiểm tra nội dung ẩn danh trước khi in.

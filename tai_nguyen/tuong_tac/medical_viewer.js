@@ -360,6 +360,8 @@
 
     // Chọn ảnh nền hoặc lớp giải thích mà không thay đổi kết quả đã lưu.
     async function setOverlay(mode, url, modelKey = null) {
+        // Chỉ cần nút ẩn khi đã bật một lớp màu.
+        $("mvBtnClearXai").hidden = mode === "none";
         state.overlayMode = mode;
         state.overlayUrl = url;
         state.activeModelXai = modelKey;
@@ -399,21 +401,14 @@
 
         $("mvTitle").textContent = d.image_name || `Kết quả #${d.id}`;
         const uncColor = d.uncertainty_level === "High" ? "danger" : (d.uncertainty_level === "Medium" ? "warning" : "success");
-        const modeLabel = d.mode_used === "deep_ensemble" ? "Hybrid Ensemble (3 mô hình)" : "Fast Mode (YOLOv8m)";
+        const modeLabel = d.mode_used === "deep_ensemble" ? "Chuyên sâu" : "Nhanh";
 
-        // Xây dựng mvMetaBox hoàn toàn bằng DOM API (chống XSS tuyệt đối)
+        // Tạo nhãn bằng nút văn bản để không diễn giải dữ liệu thành HTML.
         const metaBox = $("mvMetaBox");
         metaBox.textContent = "";
         const badgeRow = createEl("div", "d-flex flex-wrap gap-2 mb-2");
         badgeRow.appendChild(createEl("span", "badge bg-primary", modeLabel));
         badgeRow.appendChild(createEl("span", `badge bg-${uncColor}`, `Bất định: ${d.uncertainty_level} (${Math.round((d.uncertainty_score || 0) * 100)}%)`));
-        badgeRow.appendChild(createEl("span", "badge bg-dark", `${Math.round(d.latency_ms || 0)} ms`));
-        if (d.vram_peak_mb) {
-            badgeRow.appendChild(createEl("span", "badge bg-secondary", `VRAM: ${Math.round(d.vram_peak_mb)} MB`));
-        }
-        if (d.has_dicom) {
-            badgeRow.appendChild(createEl("span", "badge bg-success", "DICOM PHI-Free"));
-        }
         metaBox.appendChild(badgeRow);
 
         if (d.ctr_ratio) {
@@ -514,6 +509,10 @@
         // Trạng thái Grad-CAM & Hybrid XAI
         // Ảnh cũ đã pha màu nên không thể suy ngược thành bản đồ nhiệt riêng.
         const separate = Boolean(d.original_url && d.gradcam_url?.includes("/camjet_"));
+        // Chỉ hiện thao tác tạo lại khi ca cũ hoặc bước tự động chưa có bản đồ.
+        $("mvBtnGenXai").hidden = separate;
+        $("camOpen").hidden = !separate;
+        $("mvXaiStatus").hidden = separate;
         $("camOpen").disabled = !separate;
         $("camOpen").title = separate ? "" : "Sinh lại Grad-CAM để có ba ảnh";
         const xaiStatus = $("mvXaiStatus");
@@ -523,11 +522,11 @@
             st.appendChild(createEl("i", "fas fa-check-circle me-1"));
             st.appendChild(document.createTextNode("XAI đã sẵn sàng"));
             xaiStatus.appendChild(st);
-            if (!separate) xaiStatus.appendChild(createEl("div", "small text-muted", "Sinh lại XAI để so sánh 3 ảnh."));
+            if (!separate) xaiStatus.appendChild(createEl("div", "small text-muted", "Tạo lại để so sánh 3 ảnh."));
             $("mvBtnShowGradCam").disabled = !d.gradcam_url;
             $("mvBtnShowHybridXai").disabled = !d.xai_url;
         } else {
-            xaiStatus.appendChild(createEl("span", "text-muted small", "Chưa sinh XAI (bấm nút để chạy Grad-CAM & EigenCAM bất đồng bộ trên GPU)"));
+            xaiStatus.appendChild(createEl("span", "text-muted small", "Chưa có bản đồ nhiệt."));
             $("mvBtnShowGradCam").disabled = true;
             $("mvBtnShowHybridXai").disabled = true;
         }
@@ -585,7 +584,7 @@
             btn.appendChild(document.createTextNode(text || "Đang sinh XAI (GPU)..."));
         } else {
             btn.appendChild(createEl("i", "fas fa-fire me-1"));
-            btn.appendChild(document.createTextNode("Sinh Grad-CAM & XAI (GPU)"));
+            btn.appendChild(document.createTextNode("Tạo bản đồ nhiệt"));
         }
     }
 
@@ -912,6 +911,7 @@
         bindEventsOnce();
         clearInterval(state.xaiPollTimer);
         $("camOpen").disabled = true;
+        $("mvBtnClearXai").hidden = true;
         state.resultId = resultId;
         setGenXaiBtnLabel(false);
         state.overlayImg = null;
