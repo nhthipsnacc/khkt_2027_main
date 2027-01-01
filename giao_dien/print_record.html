@@ -114,7 +114,15 @@
                 </div>
                 {% if res.gradcam_path %}
                 <div class="img-box">
+                    {# Chỉ chồng ảnh đối với bản đồ mới. Ảnh cũ đã có nền X-quang. #}
+                    {% if res.gradcam_path.startswith('xai/camjet_') and res.original_path %}
+                    <div style="position:relative">
+                        <img src="{{ media_url(res.original_path) }}" class="img-print" alt="X-quang gốc">
+                        <img src="{{ media_url(res.gradcam_path) }}" class="img-print" style="position:absolute;inset:0;opacity:.55" alt="HiResCAM">
+                    </div>
+                    {% else %}
                     <img src="{{ media_url(res.gradcam_path) }}" class="img-print" alt="Bản đồ Grad-CAM">
+                    {% endif %}
                     <div class="small fw-bold mt-1">Bản đồ nhiệt Detection Grad-CAM / HiResCAM (Gradient)</div>
                 </div>
                 {% elif res.xai_heatmap_path %}

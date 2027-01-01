@@ -17,7 +17,7 @@
         overlayMode: "none",  // none | gradcam | hybrid_xai | finding_xai | finding_gradcam | model_xai
         activeModelXai: null,
         overlayUrl: null,
-        xaiOpacity: 0.50,
+        xaiOpacity: 0.55,
         zoom: 1.0,
         panX: 0,
         panY: 0,
@@ -366,7 +366,10 @@
         if (mode === "none" || !url) {
             state.overlayImg = null;
         } else {
-            state.overlayImg = await loadImage(url);
+            // Khi tải xong, bỏ ảnh nếu người xem đã đổi ca hoặc tắt lớp màu.
+            const overlay = await loadImage(url);
+            if (state.overlayUrl !== url || state.overlayMode !== mode) return;
+            state.overlayImg = overlay;
         }
         updatePerModelXaiButtons();
         renderCanvas();
@@ -509,13 +512,18 @@
         }
 
         // Trạng thái Grad-CAM & Hybrid XAI
+        // Ảnh cũ đã pha màu nên không thể suy ngược thành bản đồ nhiệt riêng.
+        const separate = Boolean(d.original_url && d.gradcam_url?.includes("/camjet_"));
+        $("camOpen").disabled = !separate;
+        $("camOpen").title = separate ? "" : "Sinh lại Grad-CAM để có ba ảnh";
         const xaiStatus = $("mvXaiStatus");
         xaiStatus.textContent = "";
         if (d.gradcam_url || d.xai_url) {
             const st = createEl("span", "text-success small fw-bold");
             st.appendChild(createEl("i", "fas fa-check-circle me-1"));
-            st.appendChild(document.createTextNode("Grad-CAM & Hybrid XAI đã sẵn sàng"));
+            st.appendChild(document.createTextNode("XAI đã sẵn sàng"));
             xaiStatus.appendChild(st);
+            if (!separate) xaiStatus.appendChild(createEl("div", "small text-muted", "Sinh lại XAI để so sánh 3 ảnh."));
             $("mvBtnShowGradCam").disabled = !d.gradcam_url;
             $("mvBtnShowHybridXai").disabled = !d.xai_url;
         } else {
@@ -558,7 +566,8 @@
         const resp = await fetch(`/api/result/${state.resultId}/details`);
         const j = await resp.json();
         if (j.success) {
-            state.data = j;
+            if (state.resultId !== resultId) return;
+        state.data = j;
             state.perModelXai = j.per_model_xai || {};
             renderSidePanel();
             renderCanvas();
@@ -604,7 +613,8 @@
 
     // Cập nhật tiến trình sinh bản đồ và lớp ảnh mới cho trình xem.
     async function generateXaiOnDemand() {
-        if (!state.resultId) return;
+        const resultId = state.resultId;
+        if (!resultId) return;
         clearInterval(state.xaiPollTimer);
         setGenXaiBtnLabel(true, "Đang gửi hàng đợi XAI...");
         try {
@@ -613,6 +623,7 @@
                 headers: { "X-CSRFToken": getCsrfToken() },
             });
             const j = await resp.json();
+            if (state.resultId !== resultId) return;
             if (!j.success) {
                 alert(j.message || "Lỗi sinh XAI");
                 setGenXaiBtnLabel(false);
@@ -624,6 +635,8 @@
                     try {
                         const sResp = await fetch(`/api/job_status/${encodeURIComponent(jobId)}`);
                         const sj = await sResp.json();
+                        // Phản hồi chậm của ca cũ không được ghép lên phim mới.
+                        if (state.resultId !== resultId) return;
                         setGenXaiBtnLabel(true, `${sj.progress || 0}% — ${sj.message || "Đang sinh XAI..."}`);
                         if (sj.status === "done") {
                             clearInterval(state.xaiPollTimer);
@@ -840,6 +853,27 @@
         $("mvBtnZoomOut").addEventListener("click", () => { state.zoom = Math.max(0.5, state.zoom / 1.2); renderCanvas(); });
         $("mvBtnReset").addEventListener("click", resetView);
         $("mvBtnGenXai").addEventListener("click", generateXaiOnDemand);
+        // Dùng cùng hai tệp đã được máy chủ kiểm tra quyền. Không trộn thêm ảnh trên máy chủ.
+        const compare = $("camCompare");
+        function mixCam() {
+        const value = $("camMix").value;
+        $("camTop").style.opacity = value / 100;
+        $("camValue").textContent = value + "%";
+    }
+        $("camMix").addEventListener("input", mixCam);
+        $("camClose").addEventListener("click", () => compare.close());
+        $("camOpen").addEventListener("click", () => {
+            if (!state.data?.gradcam_url?.includes("/camjet_")) return;
+            compare.querySelectorAll("[data-film]").forEach(img => img.src = state.data.original_url);
+            compare.querySelectorAll("[data-heat]").forEach(img => img.src = state.data.gradcam_url);
+            $("camMix").value = $("mvXaiOpacity").value;
+            mixCam();
+            compare.showModal();
+        });
+        // Xóa ảnh khỏi hộp thoại để không hiện lại phim của ca trước.
+        compare.addEventListener("close", () => {
+            compare.querySelectorAll("img").forEach(img => img.removeAttribute("src"));
+        });
         $("mvBtnShowGradCam").addEventListener("click", () => {
             if (state.overlayMode === "gradcam") {
                 setOverlay("none", null);
@@ -877,7 +911,9 @@
     window.openMedicalViewer = async function (resultId) {
         bindEventsOnce();
         clearInterval(state.xaiPollTimer);
+        $("camOpen").disabled = true;
         state.resultId = resultId;
+        setGenXaiBtnLabel(false);
         state.overlayImg = null;
         state.overlayMode = "none";
         state.activeModelXai = null;
@@ -894,6 +930,7 @@
             alert(j.message || "Không thể tải dữ liệu ảnh");
             return;
         }
+        if (state.resultId !== resultId) return;
         state.data = j;
         state.perModelXai = j.per_model_xai || {};
         setupDicomControls(j);

@@ -1286,3 +1286,13 @@ def compute_class_specific_xai_metrics(
         "matched_classes": matched_classes,
         "per_class": per_class,
     }
+
+
+def render_hirescam_rgb(heatmap_01: np.ndarray) -> np.ndarray:
+    """Tạo lớp màu độc lập để trình xem chỉ pha với phim một lần."""
+    # Căn bậc hai làm rõ mức trung gian và giữ thứ tự cường độ.
+    # Chỉ biến đổi bản hiển thị, không sửa ma trận dùng để đánh giá XAI.
+    cam = np.nan_to_num(heatmap_01, nan=0.0, posinf=0.0, neginf=0.0)
+    levels = np.rint(255 * np.sqrt(np.clip(cam, 0, 1))).astype(np.uint8)
+    # OpenCV xuất BGR. Đổi sang RGB trước khi ghi PNG để vùng cao có màu đỏ.
+    return cv2.cvtColor(cv2.applyColorMap(levels, cv2.COLORMAP_JET), cv2.COLOR_BGR2RGB)

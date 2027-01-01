@@ -17,7 +17,7 @@ from xu_ly.xai import (
     generate_detection_gradcam,
     generate_dual_architecture_xai,
     overlay_heatmap_on_rgb,
-    render_consensus_map,
+    render_consensus_map, render_hirescam_rgb,
     render_ensemble_image,
 )
 
@@ -339,9 +339,10 @@ def generate_on_demand_xai(
     _save_rgb_png(hybrid_overlay, _tep_luu_tru(out_root, hybrid_rel))
     result_obj.xai_heatmap_path = hybrid_rel
 
-    gradcam_overlay = overlay_heatmap_on_rgb(prep.original_rgb, gradcam_out["overall_gradcam"], alpha=0.50, threshold=0.22)
-    gradcam_rel = f"xai/gradcam_{uid}.png"
-    _save_rgb_png(gradcam_overlay, _tep_luu_tru(out_root, gradcam_rel))
+    # Tiền tố camjet phân biệt bản đồ riêng với ảnh cũ đã trộn sẵn.
+    gradcam_rgb = render_hirescam_rgb(gradcam_out["overall_gradcam"])
+    gradcam_rel = f"xai/camjet_{uid}.png"
+    _save_rgb_png(gradcam_rgb, _tep_luu_tru(out_root, gradcam_rel))
     result_obj.gradcam_path = gradcam_rel
 
     # Lưu thêm heatmap riêng theo từng tổn thương (cả Hybrid XAI và Class-Specific Grad-CAM)
@@ -354,8 +355,8 @@ def generate_on_demand_xai(
         f_db.xai_path = rel
         per_finding_paths[f_db.id] = rel
 
-        gov = overlay_heatmap_on_rgb(prep.original_rgb, ghm, alpha=0.52, threshold=0.22)
-        grel = f"xai/finding_gradcam_{f_db.id}_{uid}.png"
+        gov = render_hirescam_rgb(ghm)
+        grel = f"xai/camjet_finding_{f_db.id}_{uid}.png"
         _save_rgb_png(gov, _tep_luu_tru(out_root, grel))
         f_db.gradcam_path = grel
         per_finding_gradcam_paths[f_db.id] = grel

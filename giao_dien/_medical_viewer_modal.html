@@ -1,6 +1,37 @@
 {# Bố trí vùng vẽ, điều khiển lớp ảnh và ô phản hồi cho trình xem. #}
 <!-- Interactive Medical Image Viewer Modal (Offline HTML5 Canvas + XAI + CTR + Human-in-the-Loop) -->
 <div class="modal fade" id="medicalViewerModal" tabindex="-1" aria-hidden="true">
+    <!-- Hộp thoại con giữ thao tác bàn phím trong trình xem khi so sánh. -->
+    <style>/* Giữ cả ba ô cùng tỉ lệ, không cắt mép phim khi đổi kích thước màn hình. */
+#camCompare {width:min(96vw,1590px);max-width:96vw;max-height:94vh;box-sizing:border-box;background:#0b1322;color:#f4f8ff;border:1px solid #31415b;border-radius:18px;padding:clamp(12px,2vw,30px);font:16px/1.5 system-ui,sans-serif}
+#camCompare::backdrop {background:#020817de}
+#camCompare header,#camCompare footer {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+#camCompare h3 {font:600 clamp(18px,2vw,25px) system-ui;margin:0;color:inherit}
+#camCompare button {background:#203148;color:white;border:1px solid #465a73;border-radius:9px;padding:7px 16px;cursor:pointer}
+.camGrid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}
+.camGrid figure {margin:0;overflow:hidden;background:#142237;border-radius:12px}
+.camGrid figcaption {padding:10px 14px;font-weight:600}
+.camGrid b {font-size:12px;color:#79dcd9;margin-right:10px}
+.camFilm {position:relative;aspect-ratio:1;background:black}
+.camFilm img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#camCompare label {display:flex;align-items:center;gap:10px;color:#f4f8ff}
+#camMix {accent-color:#53c7c1}
+#camCompare output {min-width:4ch}
+.camLegend {display:flex;align-items:center;gap:10px;font-size:14px}
+.camLegend i {width:min(32vw,230px);height:10px;border-radius:5px;background:linear-gradient(90deg,navy,blue 12.5%,cyan 37.5%,yellow 62.5%,red 87.5%,maroon)}
+#camCompare p {margin:14px 0 0;color:#becde2;font-size:14px}
+@media(max-width:720px){.camGrid{grid-template-columns:1fr}}</style>
+    <dialog id="camCompare" aria-labelledby="camTitle"><header><h3 id="camTitle">HiResCAM · Đối chiếu X-quang ngực</h3><button type="button" id="camClose">Đóng ×</button></header>
+<div class="camGrid">
+    <figure><figcaption><b>01</b>Ảnh gốc</figcaption><div class="camFilm"><img alt="X-quang gốc" data-film></div></figure>
+    <figure><figcaption><b>02</b>Bản đồ nhiệt</figcaption><div class="camFilm"><img alt="Cường độ HiResCAM" data-heat></div></figure>
+    <figure><figcaption><b>03</b>Ảnh chồng màu</figcaption><div class="camFilm"><img alt="Phim có lớp màu" data-film><img id="camTop" data-heat alt="" style="opacity:.55"></div></figure>
+</div>
+<footer>
+    <div class="camLegend">Thấp <i></i> Cao</div>
+    <label>Độ phủ màu <input id="camMix" type="range" min="0" max="100" value="55"><output id="camValue">55%</output></label>
+</footer>
+<p>Màu biểu thị mức kích hoạt tương đối trong ảnh. Đỏ là mức cao, xanh đậm là mức thấp. Thang màu dùng căn bậc hai để làm rõ tín hiệu yếu. Màu nóng không biểu thị xác suất mắc bệnh.</p></dialog>
     <div class="modal-dialog modal-fullscreen">
         <div class="modal-content bg-dark text-white">
             <div class="modal-header border-secondary py-2 px-3 bg-black">
@@ -50,7 +81,7 @@
                             </label>
                             <label class="d-flex align-items-center gap-1 mb-0" title="Độ mờ lớp XAI Heatmap">
                                 <span class="text-danger fw-bold">XAI</span>
-                                <input type="range" id="mvXaiOpacity" min="10" max="90" value="50" style="width: 65px;">
+                                <input type="range" id="mvXaiOpacity" min="0" max="100" value="55" style="width: 65px;">
                             </label>
                         </div>
                     </div>
@@ -105,7 +136,8 @@
                             <button type="button" class="btn btn-sm btn-danger fw-bold" id="mvBtnGenXai">
                                 <i class="fas fa-fire me-1"></i>Sinh Grad-CAM & XAI (GPU)
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-danger fw-bold" id="mvBtnShowGradCam" disabled>Grad-CAM (Gradient)</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger fw-bold" id="mvBtnShowGradCam" disabled>HiResCAM</button>
+                            <button type="button" class="btn btn-sm btn-dark fw-bold" id="camOpen" disabled>So sánh 3 ảnh</button>
                             <button type="button" class="btn btn-sm btn-outline-primary" id="mvBtnShowHybridXai" disabled>Hybrid XAI</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="mvBtnClearXai">Ẩn</button>
                         </div>
