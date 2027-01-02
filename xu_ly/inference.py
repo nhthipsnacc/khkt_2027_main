@@ -246,6 +246,7 @@ class HybridInferenceEngine:
         tta_hflip: bool = False,
         raw_conf_thr: float = 0.10,
         progress_cb: Optional[Callable[[int, int, str], None]] = None,
+        model_keys: Optional[Tuple[str, ...]] = None,
     ) -> Tuple[Dict[str, List[RawDetection]], Dict[str, float]]:
         """
         Chạy suy luận an toàn VRAM cho 1 ảnh đã tiền xử lý.
@@ -253,11 +254,15 @@ class HybridInferenceEngine:
         """
         if not self._initialized:
             self.load_models()
+        if model_keys is not None and (not model_keys or not set(model_keys).issubset(self._models_ram)):
+            raise ValueError("Không đủ mô hình cho cấu hình đã chọn.")
         if not self._models_ram:
             return {}, {"latency_ms": 0.0, "vram_peak_mb": 0.0, "device": self.device_str}
 
-        # Chọn tập model theo Fast Mode hay Deep Hybrid Ensemble Mode
-        if deep_mode:
+        # Ưu tiên lựa chọn của lượt khám. Các công cụ cũ vẫn có thể gọi bằng deep_mode.
+        if model_keys is not None:
+            selected_keys = list(model_keys)
+        elif deep_mode:
             selected_keys = list(self._models_ram.keys())
         else:
             fast_keys = [k for k, m in self._model_meta.items() if m.get("is_fast_model")]

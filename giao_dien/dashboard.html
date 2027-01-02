@@ -84,6 +84,35 @@
         <a class="action" href="{{ url_for('dashboard',upload=1) }}"><i class="fas fa-upload"></i>Tải phim lên</a>
         {% endif %}
     </header>
+    {% if not results %}
+    {# Cả ca mẫu và tệp tải lên dùng cùng danh sách do máy chủ xác nhận. #}
+    <section class="bg-white rounded-3 border px-3 py-2 mb-3">
+        <div class="desk-row">
+            <label for="modeSelect" class="fw-bold">Mô hình phân tích</label>
+            <select id="modeSelect" class="form-select w-auto fw-bold" style="max-width:100%;padding-right:38px;color:#096b69" {% if not modes %}disabled{% endif %}>
+                {% for key, title in modes.items() %}
+                <option value="{{ key }}" {% if key == ('yolov8m' if uploading and not settings.ai_deep_analysis else 'deep_ensemble') %}selected{% endif %}>{{ title }}</option>
+                {% else %}<option>Chưa nạp mô hình</option>{% endfor %}
+            </select>
+        </div>
+        <details>
+            <summary class="small">Bảng mô hình và kết quả kiểm thử</summary>
+            <div class="table-responsive">
+                <table class="table align-middle small text-nowrap">
+                    <thead><tr><th>Mô hình</th><th>Trạng thái</th><th>Precision</th><th>Recall</th><th>F1</th><th>mAP@50</th></tr></thead>
+                    <tbody>
+                    {% for key, title in [('deep_ensemble','Kết hợp 3 mô hình'), ('rtdetr_l','RT-DETR-L'), ('yolov8m','YOLOv8m'), ('yolo11m','YOLO11m'), ('ensemble_3m_fixed_c2','Fixed C2'), ('h2_1024_ema_clahe_lb','H2-DETR-X 1024')] %}
+                        <tr><th scope="row">{{ title }}</th>
+                        <td>{% if key in modes %}<button type="button" class="pick-model btn btn-sm btn-outline-success" data-mode="{{ key }}" aria-label="Chọn {{ title }}">Chọn</button>{% elif key in ['ensemble_3m_fixed_c2','h2_1024_ema_clahe_lb'] %}Chỉ tham khảo{% else %}Chưa nạp đủ{% endif %}</td>
+                        {% for metric in scores.get(key, ['—'] * 4) %}<td>{{ metric }}</td>{% endfor %}</tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="note">Số liệu từ thử nghiệm riêng trên 97 ảnh, với ngưỡng và cách lọc riêng. Chế độ kết hợp hiện tại dùng RT-DETR-L, YOLOv8m và YOLO11m. Điểm Fixed C2 không áp dụng cho chế độ này. Dấu gạch ngang nghĩa là chưa có số liệu tương ứng.</p>
+        </details>
+    </section>
+    {% endif %}
 <!-- Thanh tiến độ GPU Async (ẩn mặc định) -->
 <div id="asyncProgressCard" role="status" class="soft-card mb-4 border-primary d-none">
     <div class="d-flex justify-content-between align-items-center mb-2">
@@ -126,7 +155,7 @@
         {% endif %}
         <section class="soft-card">
             <div class="desk-row mb-3">
-                <strong>{{ res.ai_result }}</strong>
+                <div><small class="d-block">{{ model_label(res.mode_used) }}</small><strong>{{ res.ai_result }}</strong></div>
                 <button type="button" class="action" onclick="openMedicalViewer({{ res.id }})"><i class="fas fa-expand"></i>Xem chi tiết</button>
             </div>
                             {% if res.ctr_ratio %}
@@ -151,7 +180,7 @@
                                             <strong>{{ f.class_name_vi or f.class_name }}</strong>
                                             <span class="text-muted">({{ f.anatomical_region }})</span>
                                         </div>
-                                        <span class="fw-bold text-nowrap ms-2">{{ (f.confidence * 100)|round(0)|int }}% • {{ f.consensus_count }}/{{ f.total_models }}</span>
+                                        <span class="fw-bold text-nowrap ms-2">{{ (f.confidence * 100)|round(0)|int }}%{% if f.total_models > 1 %} • {{ f.consensus_count }}/{{ f.total_models }}{% endif %}</span>
                                     </div>
                                     {% endfor %}
                                 </div>
@@ -159,7 +188,7 @@
                                 <div class="small text-success mb-2"><i class="fas fa-shield-alt me-1"></i>Không ghi nhận bất thường trên ngưỡng sàng lọc.</div>
                             {% endif %}
 
-            <div class="note">Mức bất định · {{ {'Low':'Thấp','Medium':'Trung bình','High':'Cao'}.get(res.uncertainty_level, res.uncertainty_level) }}{% if res.findings %} &nbsp; | &nbsp; Điểm dự đoán · Số mô hình đồng thuận{% endif %}</div>
+            <div class="note">Mức bất định · {{ {'Low':'Thấp','Medium':'Trung bình','High':'Cao'}.get(res.uncertainty_level, res.uncertainty_level) }}{% if res.findings %} &nbsp; | &nbsp; Điểm dự đoán{% if res.mode_used == "deep_ensemble" %} · Số mô hình đồng thuận{% endif %}{% endif %}</div>
         </section>
     </article>
     {% endfor %}
@@ -192,10 +221,7 @@
 
             <div class="desk-row mb-3 border-bottom pb-2">
                 <h5 class="fw-bold m-0"><i class="fas fa-user-plus text-primary me-2"></i>Thông tin lượt khám</h5>
-                <select name="mode_select" aria-label="Chế độ phân tích" id="modeSelect" form="uploadForm" class="form-select form-select-sm w-auto fw-bold text-primary">
-                    <option value="deep" {% if settings.ai_deep_analysis %}selected{% endif %}>Chuyên sâu · 3 mô hình</option>
-                    <option value="fast" {% if not settings.ai_deep_analysis %}selected{% endif %}>Nhanh · YOLOv8m</option>
-                </select>
+
             </div>
 
             {# Nhóm dữ liệu của biểu mẫu này được gửi cùng một lần. #}
@@ -299,6 +325,24 @@
 <script src="{{ url_for('static', filename='tuong_tac/medical_viewer.js') }}"></script>
 {# Xử lý sự kiện trong trình duyệt sau khi dựng HTML. #}
 <script>
+    // Ghi nhớ lựa chọn trong tab này. Không thay đổi cấu hình của người dùng khác.
+    const selector = document.getElementById('modeSelect');
+    if (selector) {
+        let last;
+        try { last = sessionStorage.getItem('cxr.model'); } catch {}
+        if (last && Array.from(selector.options).some(o => o.value === last)) selector.value = last;
+        selector.addEventListener('change', () => {
+            try { sessionStorage.setItem('cxr.model', selector.value); } catch {}
+        });
+        document.querySelectorAll('.pick-model').forEach(button => {
+            button.addEventListener('click', () => {
+                selector.value = button.dataset.mode;
+                selector.dispatchEvent(new Event('change'));
+                button.closest('details').open = false;
+                selector.focus();
+            });
+        });
+    }
     let allProvinces = [];
     let allWards = [];
     let isSubmitting = false;
@@ -442,7 +486,7 @@
     function resetSubmission() {
         isSubmitting = false;
         $('#asyncProgressCard').addClass('d-none');
-        $('.film, #btnSubmitAnalyze').prop('disabled', false);
+        $('.film, #btnSubmitAnalyze, #modeSelect, .pick-model').prop('disabled', false);
         $('#readyLabel').show();
         $('#btnSubmitAnalyze').text('Lưu và phân tích');
     }
@@ -488,9 +532,10 @@
         if (errors.length) { alert("Vui lòng nhập đầy đủ:\n- " + errors.join("\n- ")); return; }
 
         isSubmitting = true;
+        $('#modeSelect, .pick-model').prop('disabled', true);
         $('#btnSubmitAnalyze').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i> Đang gửi phim...');
         const fd = new FormData(document.getElementById('uploadForm'));
-        fd.set('mode_select', $('#modeSelect').val());
+        fd.set('mode_select', selector.value);
 
         try {
             const resp = await fetch('/api/analyze_async', {
@@ -503,13 +548,11 @@
                 pollJobStatus(j.job_id);
             } else {
                 alert(j.message || "Lỗi gửi yêu cầu!");
-                isSubmitting = false;
-                $('#btnSubmitAnalyze').prop('disabled', false).html('<i class="fas fa-microscope me-2"></i> Lưu và phân tích');
+                resetSubmission();
             }
         } catch (err) {
             alert("Lỗi kết nối: " + err);
-            isSubmitting = false;
-            $('#btnSubmitAnalyze').prop('disabled', false).html('<i class="fas fa-microscope me-2"></i> Lưu và phân tích');
+            resetSubmission();
         }
     }
 
@@ -517,6 +560,7 @@
     async function runDemoCase(caseId, title) {
         if (isSubmitting) return;
         isSubmitting = true;
+        $('#modeSelect, .pick-model').prop('disabled', true);
         $('.film').prop('disabled', true);
         $('#readyLabel').hide();
         $('#asyncProgressCard').removeClass('d-none');
@@ -526,7 +570,8 @@
         try {
             const resp = await fetch('/api/demo/run/' + encodeURIComponent(caseId), {
                 method: 'POST',
-                headers: { 'X-CSRFToken': window.getCsrfToken() }
+                headers: { 'X-CSRFToken': window.getCsrfToken() },
+                body: new URLSearchParams({mode_select: selector.value})
             });
             const j = await resp.json();
             if (j.success && j.job_id) {

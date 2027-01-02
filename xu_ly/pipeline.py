@@ -9,7 +9,7 @@ import numpy as np
 
 from xu_ly.anatomy import ANATOMY_ANALYZER, localize_anatomical_region
 from xu_ly.clinical import build_clinical_narrative, compute_multimodal_triage
-from xu_ly.config_loader import BASE_DIR, load_registry
+from xu_ly.config_loader import BASE_DIR, MODEL_GROUPS, load_registry
 from xu_ly.ensemble import FusedFinding, fuse_detections
 from xu_ly.inference import ENGINE
 from xu_ly.preprocess import estimate_box_size_mm, preprocess_medical_image
@@ -73,6 +73,7 @@ def analyze_single_image(
     progress_cb: Optional[Callable[[int, str], None]] = None,
     storage_dir: Optional[str] = None,
     source_dicom_path: Optional[str] = None,
+    selected_mode: Optional[str] = None,
 ) -> Dict:
     """
     Chạy trọn bộ pipeline cho 1 ảnh y khoa:
@@ -90,6 +91,9 @@ def analyze_single_image(
         progress_cb(10, f"Đang tiền xử lý & kiểm tra QC ảnh {image_display_name}...")
     # Chuẩn bị ảnh và thông tin để đổi tọa độ trở về ảnh gốc.
     prep = preprocess_medical_image(file_path)
+    # Cố định lựa chọn cho cả phát hiện, ghép khung và bản đồ giải thích.
+    mode_str = selected_mode or ("deep_ensemble" if deep_mode else "yolov8m")
+    deep_mode = mode_str == "deep_ensemble"
     orig_h, orig_w = prep.original_rgb.shape[:2]
 
     orig_rel = f"results/orig_{uid}.png"
@@ -111,7 +115,7 @@ def analyze_single_image(
             "confidence": 0.0,
             "is_warning": False,
             "max_severity": 0,
-            "mode_used": "deep_ensemble" if deep_mode else "fast",
+            "mode_used": mode_str,
             "model_version": load_registry().get("active_version", "v2.0-hybrid-ensemble"),
             "uncertainty_level": "High",
             "uncertainty_score": 1.0,
@@ -137,6 +141,7 @@ def analyze_single_image(
     raw_by_model, perf = ENGINE.run_inference(
         preprocessed=prep,
         deep_mode=deep_mode,
+        model_keys=MODEL_GROUPS[mode_str],
         tta_hflip=False,
         raw_conf_thr=0.10,
         progress_cb=_eng_cb,
@@ -144,7 +149,7 @@ def analyze_single_image(
 
     # 3. Hợp nhất Calibrated Per-Class WBF
     if progress_cb:
-        progress_cb(75, "Đang hợp nhất đa mô hình (Calibrated Per-Class WBF)...")
+        progress_cb(75, "Đang ghép vùng dự đoán..." if deep_mode else "Đang lọc vùng dự đoán...")
     # Hợp nhất dự đoán, giữ lại thông tin mô hình đã đóng góp.
     ens = fuse_detections(
         detections_by_model=raw_by_model,
@@ -227,7 +232,6 @@ def analyze_single_image(
     cons_rel = f"results/cons_{uid}.png"
     _save_rgb_png(cons_img, _tep_luu_tru(out_root, cons_rel))
 
-    mode_str = "deep_ensemble" if deep_mode else "fast"
     # Dựng phần văn bản từ các phát hiện đã có và thông tin bất định.
     narrative = build_clinical_narrative(
         findings=findings_dicts,
@@ -316,18 +320,21 @@ def generate_on_demand_xai(
         for f in result_obj.findings
     ]
 
-    model_keys = None if result_obj.mode_used == "deep_ensemble" else ["yolov8m"]
+    # Đọc lựa chọn đã lưu, kể cả khi người dùng đã chuyển sang mô hình khác.
+    mode = "yolov8m" if result_obj.mode_used == "fast" else result_obj.mode_used
+    model_keys = list(MODEL_GROUPS[mode])
+    if not set(model_keys).issubset(ENGINE.loaded_model_keys):
+        raise ValueError("Thiếu mô hình dùng trong lần phân tích ban đầu.")
     if progress_cb:
-        progress_cb(35, "Đang sinh Dual-Architecture EigenCAM / Attention CAM (3 mô hình)...")
+        progress_cb(35, "Đang tạo bản đồ đặc trưng...")
     # Sinh bản đồ theo phương pháp được chọn trước khi xuất lớp màu.
     xai_out = generate_dual_architecture_xai(ENGINE, prep, fused_list, model_keys=model_keys)
 
-    # Bao gồm cả RT-DETR-L bên cạnh YOLOv8m và YOLO11m trong Detection Grad-CAM / HiResCAM
-    gradcam_keys = ["rtdetr_l", "yolov8m", "yolo11m"] if result_obj.mode_used == "deep_ensemble" else ["yolov8m"]
+
     if progress_cb:
-        progress_cb(65, "Đang sinh Detection Grad-CAM / HiResCAM (RT-DETR-L + YOLOv8m + YOLO11m)...")
+        progress_cb(65, "Đang tạo HiResCAM...")
     gradcam_out = generate_detection_gradcam(
-        ENGINE, prep, fused_list, method="hirescam", model_keys=gradcam_keys, include_per_class=True
+        ENGINE, prep, fused_list, method="hirescam", model_keys=model_keys, include_per_class=True
     )
 
     if progress_cb:

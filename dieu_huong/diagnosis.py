@@ -1,5 +1,7 @@
 # Nhận ảnh hoặc mã ca, giao việc cho hàng đợi và trả kết quả theo quyền của tài khoản.
 import math
+import csv
+from pathlib import Path
 import json
 import os
 import shutil
@@ -10,7 +12,7 @@ from flask_login import current_user, login_required
 from PIL import Image
 
 from xu_ly.clinical import TRIAGE_LABELS, compute_multimodal_triage
-from xu_ly.config_loader import get_all_classes, get_class_info, load_config
+from xu_ly.config_loader import BASE_DIR, available_modes, model_label, get_all_classes, get_class_info, load_config
 from xu_ly.demo_cases import get_demo_case, list_demo_cases
 from xu_ly.dicom_security import (
     deidentify_dicom_file,
@@ -109,7 +111,7 @@ def _execute_visit_analysis(
             out = analyze_single_image(
                 file_path=abs_path,
                 image_display_name=display_name,
-                deep_mode=bool(settings_dict.get("ai_deep_analysis", True)),
+                selected_mode=settings_dict["selected_mode"],
                 auto_anatomy=bool(settings_dict.get("auto_analysis", True)),
                 use_tta=False,
                 user_conf_override=float(settings_dict.get("ai_confidence", 0.25)),
@@ -291,7 +293,27 @@ def _get_result_image_dims(res: DiagnosisResult, storage_dir: str):
 
 
 # Nhận ảnh hoặc mã ca, giao việc cho hàng đợi và trả kết quả theo quyền của tài khoản.
+def _selected_mode(default):
+    # Hỗ trợ nút deep/fast của phiên bản trước. Từ chối khóa lạ trước khi lưu tệp.
+    requested = request.form.get("mode_select", default)
+    key = {"fast": "yolov8m", "deep": "deep_ensemble"}.get(requested, requested)
+    return key if key in available_modes(ENGINE.loaded_model_keys) else None
+
+
+def _reference_scores():
+    # Đọc kết quả thử nghiệm riêng, không gán điểm Fixed C2 cho cấu hình đang chạy.
+    path = Path(BASE_DIR) / "tai_lieu/kiem_chung_2027_01_01/detection.csv"
+    try:
+        with path.open(encoding="utf-8-sig") as data:
+            return {row["model"]: [f"{float(row[k])*100:.2f}%".replace(".", ",")
+                                  for k in ("precision", "recall", "f1", "mAP50")]
+                    for row in csv.DictReader(data)}
+    except (OSError, KeyError, ValueError, TypeError, csv.Error):
+        return {}
+
+
 def register_diagnosis_routes(app):
+    app.jinja_env.globals["model_label"] = model_label
     # Tách thông tin hồ sơ khỏi triệu chứng chỉ có ở lượt khám này.
     @app.route("/dashboard", methods=["GET", "POST"])
     @login_required
@@ -309,6 +331,10 @@ def register_diagnosis_routes(app):
 
         if request.method == "POST":
             files = [f for f in request.files.getlist("file") if f and f.filename != ""]
+            mode = _selected_mode("deep" if user_settings.ai_deep_analysis else "fast")
+            if not mode:
+                flash("Mô hình chưa sẵn sàng.", "error")
+                return redirect(url_for("dashboard"))
             if not files:
                 flash("Vui lòng chọn ít nhất 1 file X-quang!", "error")
                 return redirect(url_for("dashboard"))
@@ -332,7 +358,7 @@ def register_diagnosis_routes(app):
 
             settings_dict = {
                 "ai_confidence": user_settings.ai_confidence,
-                "ai_deep_analysis": user_settings.ai_deep_analysis,
+                "selected_mode": mode,
                 "auto_analysis": user_settings.auto_analysis,
                 "use_tta": False,
             }
@@ -374,7 +400,9 @@ def register_diagnosis_routes(app):
             total_cases=total_cases,
             warning_count=warning_count,
             urgent_count=urgent_count,
-            model_status=ENGINE.is_ready,
+            model_status=bool(available_modes(ENGINE.loaded_model_keys)),
+            modes=available_modes(ENGINE.loaded_model_keys),
+            scores=_reference_scores(),
             hw_status=hw_status,
             symptom_chips=symptom_chips_cfg,
             demo_cases=demo_cases,
@@ -392,6 +420,10 @@ def register_diagnosis_routes(app):
         if not files:
             return jsonify({"success": False, "message": "Vui lòng chọn ít nhất 1 file X-quang!"}), 400
 
+        user_settings = get_user_settings(current_user)
+        mode = _selected_mode("deep" if user_settings.ai_deep_analysis else "fast")
+        if not mode:
+            return jsonify(success=False, message="Mô hình không hợp lệ hoặc chưa nạp."), 400
         # Xác thực toàn bộ tệp TRƯỚC KHI commit Patient/Visit (chống bản ghi mồ côi khi file hỏng/giả mạo)
         saved_files, file_err = _validate_and_save_uploads(app, files)
         if file_err:
@@ -408,14 +440,9 @@ def register_diagnosis_routes(app):
                         pass
             return jsonify({"success": False, "message": err}), 400
 
-        user_settings = get_user_settings(current_user)
-        # Cho phép chọn nhanh chế độ Deep vs Fast ngay trên form dashboard nếu truyền vào
-        deep_override = request.form.get("mode_select")
-        deep_mode = user_settings.ai_deep_analysis if deep_override is None else (deep_override == "deep")
-
         settings_dict = {
             "ai_confidence": user_settings.ai_confidence,
-            "ai_deep_analysis": deep_mode,
+            "selected_mode": mode,
             "auto_analysis": user_settings.auto_analysis,
             "use_tta": False,
         }
@@ -526,6 +553,9 @@ def register_diagnosis_routes(app):
         if not case:
             return jsonify({"success": False, "message": "Không tìm thấy ca mẫu Demo!"}), 404
 
+        mode = _selected_mode("deep")
+        if not mode:
+            return jsonify(success=False, message="Mô hình không hợp lệ hoặc chưa nạp."), 400
         p_info = case["patient"]
         case_number = case_id.split("_")[1]
         demo_uid = f"DEMO-{case_number}"
@@ -569,7 +599,7 @@ def register_diagnosis_routes(app):
         user_settings = get_user_settings(current_user)
         settings_dict = {
             "ai_confidence": user_settings.ai_confidence,
-            "ai_deep_analysis": True,  # Demo luôn chạy Deep Hybrid Ensemble 3 mô hình
+            "selected_mode": mode,
             "auto_analysis": True,
             "use_tta": False,
         }
@@ -643,6 +673,7 @@ def register_diagnosis_routes(app):
             "is_warning": res.is_warning,
             "max_severity": res.max_severity,
             "mode_used": res.mode_used,
+            "model_label": model_label(res.mode_used),
             "model_version": res.model_version,
             "uncertainty_level": res.uncertainty_level,
             "uncertainty_score": res.uncertainty_score,

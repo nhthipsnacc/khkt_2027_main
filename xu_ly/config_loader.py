@@ -61,3 +61,27 @@ def get_all_classes() -> dict:
     raw = cfg.get("classes", {})
     return {int(k): v for k, v in raw.items()}
 
+
+
+# Mã lựa chọn gắn với từng lượt khám, không thay đổi cấu hình GPU dùng chung.
+# Dùng đúng khóa trong registry.yaml, không nhận đường dẫn trọng số từ trình duyệt.
+MODEL_GROUPS = {
+    "deep_ensemble": ("rtdetr_l", "yolov8m", "yolo11m"),
+    "rtdetr_l": ("rtdetr_l",),
+    "yolov8m": ("yolov8m",),
+    "yolo11m": ("yolo11m",),
+}
+
+
+def model_label(mode):
+    """Đọc cả mã fast của hồ sơ cũ để hiển thị đúng tên mô hình."""
+    if mode == "deep_ensemble":
+        return "Kết hợp 3 mô hình"
+    key = "yolov8m" if mode == "fast" else mode
+    return load_registry()["models"].get(key, {}).get("display_name", "Không rõ mô hình")
+
+
+def available_modes(loaded_keys):
+    """Chỉ cho phép cấu hình có đủ mô hình đã nạp thành công."""
+    return {mode: model_label(mode) for mode, keys in MODEL_GROUPS.items()
+            if set(keys).issubset(loaded_keys)}

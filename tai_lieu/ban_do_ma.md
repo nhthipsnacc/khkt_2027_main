@@ -7,17 +7,17 @@ Khi xem một hàm, xác định đầu vào, thao tác làm thay đổi dữ li
 | Bước | Điểm mở trong mã |
 |---|---|
 | 1 | [`create_app`](../app.py#L98) · app.py |
-| 2 | [`api_demo_run`](../dieu_huong/diagnosis.py#L523) · dieu_huong/diagnosis.py |
-| 3 | [`_execute_visit_analysis`](../dieu_huong/diagnosis.py#L70) · dieu_huong/diagnosis.py |
+| 2 | [`api_demo_run`](../dieu_huong/diagnosis.py#L550) · dieu_huong/diagnosis.py |
+| 3 | [`_execute_visit_analysis`](../dieu_huong/diagnosis.py#L72) · dieu_huong/diagnosis.py |
 | 4 | [`analyze_single_image`](../xu_ly/pipeline.py#L66) · xu_ly/pipeline.py |
 | 5 | [`preprocess_medical_image`](../xu_ly/preprocess.py#L319) · xu_ly/preprocess.py |
 | 6 | [`run_inference`](../xu_ly/inference.py#L242) · xu_ly/inference.py |
 | 7 | [`fuse_detections`](../xu_ly/ensemble.py#L187) · xu_ly/ensemble.py |
 | 8 | [`segment_and_measure`](../xu_ly/anatomy.py#L305) · xu_ly/anatomy.py |
-| 9 | [`api_job_status`](../dieu_huong/diagnosis.py#L447) · dieu_huong/diagnosis.py |
-| 10 | [`api_result_details`](../dieu_huong/diagnosis.py#L599) · dieu_huong/diagnosis.py |
-| 11 | [`generate_on_demand_xai`](../xu_ly/pipeline.py#L281) · xu_ly/pipeline.py |
-| 12 | [`api_result_feedback`](../dieu_huong/diagnosis.py#L734) · dieu_huong/diagnosis.py |
+| 9 | [`api_job_status`](../dieu_huong/diagnosis.py#L474) · dieu_huong/diagnosis.py |
+| 10 | [`api_result_details`](../dieu_huong/diagnosis.py#L629) · dieu_huong/diagnosis.py |
+| 11 | [`generate_on_demand_xai`](../xu_ly/pipeline.py#L285) · xu_ly/pipeline.py |
+| 12 | [`api_result_feedback`](../dieu_huong/diagnosis.py#L765) · dieu_huong/diagnosis.py |
 
 ## Quy ước khi đổi thư mục
 

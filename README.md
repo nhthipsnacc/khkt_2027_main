@@ -6,6 +6,19 @@ AI Medical là nguyên mẫu hỗ trợ đọc ảnh X-quang ngực. Hệ thốn
 
 [Tra cứu chức năng theo tệp](tai_lieu/ban_do_ma.md) · [Hỏi đáp từ cơ bản đến chuyên môn](tai_lieu/hoi_dap.md)
 
+## Đổi mô hình khi chạy thử
+
+Ở **Phân tích phim** hoặc **Tải phim lên**, chọn **Mô hình phân tích** trước khi gửi ảnh. Có thể mở **Bảng mô hình và kết quả kiểm thử** rồi bấm **Chọn**. Lựa chọn được nhớ trong tab và áp dụng cho toàn bộ phim của lượt mới. Kết quả cũ giữ cấu hình đã lưu.
+
+| Cấu hình | Trọng số | Mã gửi qua mode_select |
+|---|---|---|
+| Kết hợp 3 mô hình | Cả ba tệp bên dưới | deep_ensemble |
+| RT-DETR-L | best1.pt | rtdetr_l |
+| YOLOv8m | best2.pt | yolov8m |
+| YOLO11m | best3.pt | yolo11m |
+
+Chỉ cấu hình đã nạp đủ trọng số mới chọn được. PSPNet phục vụ đo giải phẫu riêng. Fixed C2 và H2-DETR-X chỉ xuất hiện trong bảng tham khảo. Để đối chiếu hai lượt, chọn cùng ca mẫu và xem tên mô hình trên từng kết quả. Một ca không đủ để kết luận mô hình nào tốt hơn.
+
 ## Kiểm thử bổ sung ngày 01/01/2027
 
 Các số dưới đây đến từ **bản thử nghiệm riêng** phát triển từ `ccd4324`. Bản này dùng thuật toán ghép khung Fixed C2 và ngưỡng riêng. Kho chính giữ thuật toán ghép cũ. Không dùng bảng này để công bố hiệu năng mặc định của ứng dụng hoặc thay thế kết quả đã nộp.
@@ -205,7 +218,7 @@ Poster và tài liệu trình bày chỉ dùng nội dung kỹ thuật, dữ li�
 ## 6. Kịch bản Demo KHKT tại hội trường (3–5 phút, trên máy cục bộ)
 
 1. **Khởi chạy offline với cờ hội trường:** Cắm sạc laptop (`RTX A1000`), chạy `$env:OFFLINE_DEMO_AUTH='1'; .\.venv\Scripts\python.exe app.py` và mở `http://127.0.0.1:5001`.
-2. Chọn **Vào bản demo** rồi chọn **Ca 02 · DICOM** trong thư viện. Đây là mẫu mô phỏng từ PNG. Sau khi lưu dự đoán, ứng dụng tự tạo HiResCAM cho từng phim. Trang kết quả đặt ảnh gốc, bản đồ nhiệt và ảnh chồng màu cạnh nhau. Kéo thanh **Độ phủ** để đối chiếu. Thời gian chờ gồm cả bước tạo bản đồ, có thể dài hơn thời gian suy luận riêng.
+2. Chọn **Vào bản demo** rồi chọn **Kết hợp 3 mô hình** và **Ca 02 · DICOM** trong thư viện. Đây là mẫu mô phỏng từ PNG. Sau khi lưu dự đoán, ứng dụng tự tạo HiResCAM cho từng phim. Trang kết quả đặt ảnh gốc, bản đồ nhiệt và ảnh chồng màu cạnh nhau. Kéo thanh **Độ phủ** để đối chiếu. Thời gian chờ gồm cả bước tạo bản đồ, có thể dài hơn thời gian suy luận riêng.
    - Chọn **Xem chi tiết** để điều chỉnh cửa sổ DICOM và xem đường đo CTR. Nếu chưa có bản đồ riêng, chọn **Tạo bản đồ nhiệt** trong trình xem để thử lại.
    - Chọn **Phân tích mới** để đổi ca hoặc **Tải phim lên** trong thư viện để phân tích tệp khác.
 3. Bật bản đồ giải thích theo mô hình. Giải thích rằng đồng thuận giữa các mô hình vẫn có thể sai. Chọn một cảnh báo để minh họa thao tác phản hồi.

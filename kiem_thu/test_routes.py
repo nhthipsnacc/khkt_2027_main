@@ -207,3 +207,22 @@ def test_offline_hall_demo_login_and_skip_register(client):
     )
     assert r_reg.status_code == 200
     assert "Phân tích X-quang ngực" in r_reg.get_data(as_text=True)
+
+
+def test_model_selection(client, monkeypatch):
+    # Giả lập chỉ nạp được một mô hình. Không âm thầm chuyển sang mô hình khác.
+    from xu_ly.inference import ENGINE
+    from xu_ly.config_loader import model_label
+    monkeypatch.setattr(ENGINE, "_models_ram", {"yolo11m": object()})
+    for url in ("/dashboard", "/dashboard?upload=1"):
+        html = client.get(url).get_data(as_text=True)
+        assert '<option value="yolo11m"' in html
+        assert '<option value="deep_ensemble"' not in html
+        assert '<option value="rtdetr_l"' not in html
+        assert 'Fixed C2' in html and '67,05%' in html
+    assert model_label("fast") == "YOLOv8m"
+    token = extract_csrf_token(html)
+    for key in ("deep_ensemble", "fast", "unknown"):
+        resp = client.post("/api/demo/run/case_02_cardiomegaly",
+                           data={"mode_select": key, "csrf_token": token})
+        assert resp.status_code == 400 and not resp.get_json()["success"]

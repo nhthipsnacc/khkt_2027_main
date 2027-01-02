@@ -48,14 +48,14 @@ Có thể chạy ca mẫu cục bộ sau khi cài thư viện và tải đủ tr
 
 **11. Bấm nút chạy ca thì điều gì xảy ra?**<br>
 Giao diện gửi mã ca đến Flask. Máy chủ tìm ảnh trong danh mục, tạo lượt khám, đưa việc vào hàng đợi và trả mã để trình duyệt theo dõi. Sau khi lưu dự đoán, tác vụ tự tạo HiResCAM cho từng phim.<br>
-[Đối chiếu tại dieu_huong/diagnosis.py · dòng 523](../dieu_huong/diagnosis.py#L523)
+[Đối chiếu tại dieu_huong/diagnosis.py · dòng 550](../dieu_huong/diagnosis.py#L550)
 
 **12. Tệp nào quan trọng nhất để trình bày?**<br>
 Mở xu_ly/pipeline.py, tìm analyze_single_image. Hàm này nối các bước chuẩn bị ảnh, phát hiện, ghép khung, đo giải phẫu và lưu kết quả.<br>
 [Đối chiếu tại xu_ly/pipeline.py · dòng 66](../xu_ly/pipeline.py#L66)
 
 **13. Chế độ nhanh khác chế độ kết hợp ở đâu?**<br>
-Chế độ nhanh chọn một mô hình, hiện là YOLOv8m. Luồng ca hội trường yêu cầu cả ba bộ phát hiện. Xem run_inference trong xu_ly/inference.py.<br>
+Chế độ nhanh cũ dùng YOLOv8m. Cả ca mẫu và phim tải lên đều cho chọn từng mô hình hoặc kết hợp cả ba. Xem run_inference trong xu_ly/inference.py.<br>
 [Đối chiếu tại xu_ly/inference.py · dòng 242](../xu_ly/inference.py#L242)
 
 **14. DICOM khác PNG thế nào?**<br>
@@ -134,7 +134,7 @@ PSPNet làm phân vùng giải phẫu. Ba mô hình còn lại tạo khung bất
 
 **32. Tại sao cần hàng đợi GPU?**<br>
 Nó xếp lượt xử lý để tránh nhiều tác vụ lớn tranh bộ nhớ cùng lúc. Giao diện có thể hỏi tiến độ bằng mã tác vụ trong khi chờ.<br>
-[Đối chiếu tại xu_ly/inference.py · dòng 403](../xu_ly/inference.py#L403)
+[Đối chiếu tại xu_ly/inference.py · dòng 408](../xu_ly/inference.py#L408)
 
 ## 4. Kiểm thử và đọc số
 

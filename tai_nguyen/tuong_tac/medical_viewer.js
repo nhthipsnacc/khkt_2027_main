@@ -195,7 +195,7 @@
                 ctx.lineWidth = lineW + 1;
                 ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
 
-                const lbl = `#${idx + 1} ${f.class_name} ${Math.round(f.confidence * 100)}% [${f.consensus_count}/${f.total_models}]`;
+                const lbl = `#${idx + 1} ${f.class_name} ${Math.round(f.confidence * 100)}%` + (f.total_models > 1 ? " [" + f.consensus_count + "/" + f.total_models + "]" : "");
                 ctx.font = `bold ${fontPx}px Nunito, sans-serif`;
                 const tw = ctx.measureText(lbl).width + 12;
                 const th = fontPx + 10;
@@ -401,7 +401,17 @@
 
         $("mvTitle").textContent = d.image_name || `Kết quả #${d.id}`;
         const uncColor = d.uncertainty_level === "High" ? "danger" : (d.uncertainty_level === "Medium" ? "warning" : "success");
-        const modeLabel = d.mode_used === "deep_ensemble" ? "Chuyên sâu" : "Nhanh";
+        const modeLabel = d.model_label || d.mode_used;
+        // Khi chỉ chạy một mô hình, không hiện lớp của các mô hình khác.
+        const multi = d.mode_used === "deep_ensemble";
+        document.querySelector('[data-mv-base="consensus"]').hidden = !multi;
+        $("mvPerModelXaiBar").closest("details").hidden = !multi;
+        document.querySelectorAll("[data-mv-layer]").forEach(input => {
+            if (["rtdetr_l", "yolov8m", "yolo11m"].includes(input.dataset.mvLayer)) {
+                input.closest("label").hidden = !multi;
+                input.closest("label").classList.toggle("d-flex", multi);
+            }
+        });
 
         // Tạo nhãn bằng nút văn bản để không diễn giải dữ liệu thành HTML.
         const metaBox = $("mvMetaBox");
@@ -457,8 +467,12 @@
                 midRow.style.fontSize = "0.75rem";
                 const consSpan = createEl("span", "text-muted");
                 consSpan.appendChild(createEl("i", "fas fa-layer-group me-1"));
-                consSpan.appendChild(document.createTextNode("Đồng thuận: "));
-                consSpan.appendChild(createEl("b", "", `${f.consensus_count}/${f.total_models}`));
+                if (multi) {
+                    consSpan.appendChild(document.createTextNode("Đồng thuận: "));
+                    consSpan.appendChild(createEl("b", "", f.consensus_count + "/" + f.total_models));
+                } else {
+                    consSpan.appendChild(document.createTextNode(modeLabel));
+                }
                 if (f.size_mm) {
                     consSpan.appendChild(document.createTextNode(` • ~${f.size_mm} mm`));
                 }

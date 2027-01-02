@@ -1,7 +1,7 @@
 # Kết hợp gợi ý từ ảnh với triệu chứng qua quy tắc định sẵn, không huấn luyện mô hình ở đây.
 from typing import Dict, List, Optional, Tuple
 
-from xu_ly.config_loader import load_config, get_class_info
+from xu_ly.config_loader import load_config, get_class_info, model_label
 from xu_ly.ensemble import FusedFinding, compute_iou
 
 
@@ -208,7 +208,7 @@ def build_clinical_narrative(
 ) -> str:
     """Sinh đoạn giải thích lâm sàng có cấu trúc bằng tiếng Việt dễ hiểu cho bác sĩ & phiếu in A4."""
     lines: List[str] = []
-    mode_txt = "Hợp nhất đa kiến trúc (RT-DETR-L + YOLOv8m + YOLO11m)" if mode_used == "deep_ensemble" else "Chế độ nhanh (YOLOv8m FP16)"
+    mode_txt = model_label(mode_used)
 
     if not findings:
         if ctr_meta and ctr_meta.get("is_cardiomegaly"):
@@ -224,7 +224,9 @@ def build_clinical_narrative(
             cls_info = get_class_info(int(f["class_id"]))
             size_part = f", đường kính ước tính ~{f['size_mm']} mm" if f.get("size_mm") else ""
             cons_part = f"đồng thuận {f['consensus_count']}/{f['total_models']} mô hình"
-            if f.get("contributing_models"):
+            if f["total_models"] == 1:
+                cons_part = mode_txt
+            elif f.get("contributing_models"):
                 cons_part += f" ({f['contributing_models']})"
             lines.append(
                 f"  {idx}. {f['class_name_vi']} ({f['class_name']}) tại {f.get('anatomical_region', 'vùng phổi')}"
